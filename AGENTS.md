@@ -40,6 +40,7 @@ Run the relevant shell syntax checks from the repository root. The reporting too
 ```sh
 zsh -n scripts/build.sh
 zsh -n scripts/run.sh
+zsh -n scripts/clean.sh
 bash -n runtime-preview/build.sh
 bash -n runtime-preview/run.sh
 python3 -m unittest discover -s tests

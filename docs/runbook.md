@@ -25,3 +25,18 @@ and follow-up levels are excluded.
 The contributor’s measurements cover the
 [initial runtime baseline](measurements/2026-11-26-runtime-preview-baseline.md)
 and [written-page copies](measurements/2026-11-26-copy-written-pages.md).
+
+## Reclaiming build space
+
+Every prepared worktree and every experiment keeps its own Rust `target/`
+directory. A day of parallel experiments can leave hundreds of gigabytes of
+build output behind.
+
+```sh
+scripts/clean.sh --dry-run          # list targets idle for 48 hours
+scripts/clean.sh                    # delete them
+scripts/clean.sh --all              # delete every target, fresh ones included
+scripts/clean.sh --caches           # also drop shader caches and lift dumps
+```
+
+Nothing git tracks is removed. The next build recreates what it needs.
