@@ -19,3 +19,8 @@ Later performance patches adapt ideas from [DexNom](https://github.com/DexNom/VI
 VIctory-macOS builds on [Marvisak's VIctory](https://github.com/Marvisak/VIctory). Its repository ships a BCPack format table under its [asset policy](https://github.com/pragyaangaur/VIctory-macOS/blob/23ff1f7540952533b283d996a4f3f6710a6f6e85/docs/asset-policy.md). The table is supplied by the pinned upstream checkout. Its Microsoft silicon-rans attribution is recorded separately in [LICENSE-silicon-rans](LICENSE-silicon-rans).
 
 Wine, Apple's D3DMetal, the compiler toolchain, and any game files are supplied separately by their users.
+
+
+## Direct Metal Preview
+
+ScarlettMac's launcher uses the WinMac runtime and its Metal bridge from [sahib453/WinMac at 3dda229](https://github.com/sahib453/WinMac/commit/3dda22994ee76490dfd13c82a38aae094c140c37), under GPL-3.0-or-later. The upstream checkout supplies the runtime and bridge source, including its authorship and third-party notices. ScarlettMac supplies the launcher, local run safeguards and measurement report. [Pinned upstream LICENSE](https://github.com/sahib453/WinMac/blob/3dda22994ee76490dfd13c82a38aae094c140c37/LICENSE) · [Pinned upstream NOTICE](https://github.com/sahib453/WinMac/blob/3dda22994ee76490dfd13c82a38aae094c140c37/NOTICE) · [Build instructions](DIRECT-METAL.md)

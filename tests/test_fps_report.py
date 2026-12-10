@@ -24,6 +24,18 @@ class FPSReportTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout
 
+    def test_direct_metal_renderer_samples(self):
+        report = self.run_report(
+            "2026-12-10T10:00:00Z INFO renderer starting",
+            "2026-12-10T10:00:05Z INFO metal frame summary frame=120 "
+            "fps=24.00 frame_ms=41.7 gpu_ms=39.0 drawable=1272x686 gpu_errors=0",
+            "\x1b[2m2026-12-10T10:00:10Z\x1b[0m INFO metal frame summary "
+            "frame=270 fps=\x1b[32m30.00\x1b[0m frame_ms=33.3 gpu_ms=29.0 gpu_errors=1",
+        )
+
+        self.assertIn("2 samples, 24.00 to 30.00 FPS, median 27.00 FPS", report)
+        self.assertRegex(report, r"10\.0\s+270\s+30\.00\s+33\.3\s+29\.0\s+1")
+
     def test_frame_counter_does_not_advance(self):
         report = self.run_report(PRESENTS[0], PRESENTS[1].replace("frame=2", "frame=1"))
 

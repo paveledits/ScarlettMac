@@ -1,5 +1,13 @@
 # Compatibility results
 
+## December 10 Direct Metal Preview
+
+On an M3 Max with 48 GiB of unified memory, a Series S Prologue replay verified movement and camera response in the lit prison room and hallway. Ten renderer samples from the gameplay window after the former benchmark cutoff ranged from 23.6 to 30.0 FPS, with a median of 27.8 FPS. The test was stopped intentionally after 6m 03s.
+
+A separate session ran 18m 19s before a normal window close. Another ended at 8m 49s when macOS reached warning-level memory pressure. Both durations include startup. See the dated report for the pinned upstream, settings, memory samples and limits of the measurements.
+
+[Build and launch](../runtime-preview/DIRECT-METAL.md) · [December 10 measurement report](measurements/2026-12-10-direct-metal-preview.md)
+
 Tested on an Apple M3 Max with D3DMetal 4.0 beta 3. The November 27 controls trial used a locally built CrossOver 26.3 Wine. Earlier tests also used CrossOver Preview 27.0.0.41073.
 
 ## November 27 in-world controls

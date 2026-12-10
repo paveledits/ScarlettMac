@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""fps-report.py - frame pacing, title-memory refresh cost and errors from victory logs.
+"""fps-report.py - frame pacing, title-memory refresh cost and errors from runtime logs.
 
-Reads one or more `victory.exe run` logs (ANSI-coloured "compressed" INFO lines or
+Reads one or more VIctory or WinMac run logs (ANSI-coloured "compressed" INFO lines or
 plain ones) and prints, per log:
 
   * the timestamp of every "frame presented ... frame=N" line and a table of the
@@ -47,6 +47,10 @@ def strip_ansi(text):
 
 TS_RE = re.compile(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z)")
 PRESENT_RE = re.compile(r"\bframe=(\d+)")
+METAL_FRAME_RE = re.compile(
+    r"\bmetal frame summary frame=(\d+) fps=(\d+(?:\.\d+)?) "
+    r"frame_ms=(\d+(?:\.\d+)?) gpu_ms=(\d+(?:\.\d+)?).*?\bgpu_errors=(\d+)"
+)
 REFRESH_RE = re.compile(r"title-memory refreshes:\s*(\d+)\s+ranges?,\s*(\d+)\s+bytes")
 WAITS_RE = re.compile(r"frame waits:\s*(\d+),\s*(\d+)\s+of them ended at once")
 COST_RE = re.compile(
@@ -81,6 +85,7 @@ def read_log(path, ten_second=10.0):
         "first_ts": None,
         "last_ts": None,
         "presents": [],      # (t, frame, draws, dispatches)
+        "metal_samples": [],
         "refreshes": [],     # (t, ranges, bytes)
         "waits": [],         # (t, waits, immediate)
         "costs": [],         # (t, subs, refreshes, mb, moves_ms, prep_ms)
@@ -105,6 +110,14 @@ def read_log(path, ten_second=10.0):
             any_frame = re.search(r"\bframe=(\d+)\b", line)
             if any_frame and int(any_frame.group(1)) > info["max_frame"][0]:
                 info["max_frame"] = (int(any_frame.group(1)), when)
+
+            if "metal frame summary" in line and when is not None:
+                sample = METAL_FRAME_RE.search(line)
+                if sample:
+                    frame, fps, frame_ms, gpu_ms, errors = sample.groups()
+                    info["metal_samples"].append(
+                        (when, int(frame), float(fps), float(frame_ms), float(gpu_ms), int(errors))
+                    )
 
             if "frame presented" in line:
                 frame = PRESENT_RE.search(line)
@@ -498,12 +511,27 @@ def report_crashes(info, path):
               % clock(newest))
 
 
+def report_metal_samples(info):
+    samples = info["metal_samples"]
+    if not samples:
+        return
+    rule("Direct Metal renderer samples")
+    fps = [sample[2] for sample in samples]
+    print(f"  {len(samples)} samples, {min(fps):.2f} to {max(fps):.2f} FPS, median {statistics.median(fps):.2f} FPS")
+    print("  Elapsed time uses the first log timestamp. Samples can include startup and menus.")
+    print(f"  {'seconds':>7} {'frame':>8} {'FPS':>7} {'frame ms':>9} {'GPU ms':>8} {'GPU errors':>10}")
+    for when, frame, fps, frame_ms, gpu_ms, errors in samples:
+        elapsed = (when - info["first_ts"]).total_seconds()
+        print(f"  {elapsed:7.1f} {frame:8d} {fps:7.2f} {frame_ms:9.1f} {gpu_ms:8.1f} {errors:10d}")
+
+
 def report(path, bucket, refresh_window, crash_log):
     info = read_log(path, refresh_window)
     print("=" * 78)
     print("%s  (%d bytes, %d lines)" % (path, info["bytes"], info["lines"]))
     print("=" * 78)
     report_crashes(info, crash_log)
+    report_metal_samples(info)
     report_presents(info)
     summary = report_summary(info)
     report_refreshes(info)
@@ -648,9 +676,9 @@ def interval(text):
 
 def main(argv):
     parser = argparse.ArgumentParser(
-        description="Report frame pacing, title-memory refresh cost and errors from victory logs.")
+        description="Report frame pacing, title-memory refresh cost and errors from runtime logs.")
     parser.add_argument("logs", nargs="+", metavar="LOG",
-                        help="one or more victory run logs (ANSI or plain)")
+                        help="one or more VIctory or WinMac run logs (ANSI or plain)")
     parser.add_argument("--bucket", type=interval, default=30.0,
                         help="fps curve bucket in seconds (default 30)")
     parser.add_argument("--refresh-window", type=interval, default=10.0,
