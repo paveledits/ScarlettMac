@@ -1,39 +1,52 @@
 # ScarlettMac
 
-<p align="center">
-  <a href="#tested-on-mac"><img src="https://img.shields.io/badge/macOS-Apple%20Silicon-0091FF" alt="macOS: Apple Silicon"></a>
-  <a href="#tested-on-mac"><img src="https://img.shields.io/badge/Tested-M3%20Max-5832A8" alt="Tested on M3 Max"></a>
-  <a href="#captured-on-mac"><img src="https://img.shields.io/badge/ScarlettMac-Prologue%20controls-04a519" alt="Verified Prologue controls"></a>
-  <a href="https://discord.gg/EJKCj64geW"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&amp;logoColor=white" alt="Discord community"></a>
-</p>
-
-## ScarlettMac Direct Metal Preview
-
-**December 10, 2026 · Apple M3 Max · 48 GiB unified memory · Series S profile**
-
-ScarlettMac's new Direct Metal Preview reached the lit Prologue prison room and hallway. A scripted replay verified walking and camera response. In the measured gameplay window, reported renderer throughput was **23.6 to 30.0 FPS**, with a **27.8 FPS median**, across ten samples at 720p configured output with frame generation off.
-
-![FPS samples from a Prologue replay on M3 Max. The highlighted gameplay window has a 27.8 FPS median.](docs/measurements/2026-12-10-direct-metal-preview.png)
-
-| Run | Verified result |
-| --- | --- |
-| Prologue movement replay | 6m 03s from launch to intentional stop. Captures showed the camera turn, movement out of the room, and the guard in the hallway. |
-| Longer play session | 18m 19s from launch to a normal window close. The last renderer sample reported 26.1 FPS at a 1728 × 969 drawable. |
-| Memory-pressure trial | A macOS warning stopped the run at 8m 49s. The new launcher gives warnings a short recovery window and records the stop reason for each run. |
-
-Direct Metal Preview integrates the pinned WinMac renderer with ScarlettMac's launcher and test reporting. The earlier 1 to 3 FPS Prologue result used the VIctory-macOS performance recipe through D3DMetal. These are separate configurations with different settings and cache states.
-
-[Build and launch Direct Metal Preview](runtime-preview/DIRECT-METAL.md) · [Test results and measurements](docs/measurements/2026-12-10-direct-metal-preview.md)
+**Xbox Series X|S compatibility for Apple Silicon** · [Direct Metal setup](runtime-preview/DIRECT-METAL.md) · [Compatibility](docs/compatibility.md) · [ScarlettMac Discord](https://discord.gg/EJKCj64geW)
 
 <a name="captured-on-mac"></a>
-
 <a name="latest-captures"></a>
+<a name="scarlettmac-direct-metal-preview"></a>
+
+## GTA VI Prologue averages 30 FPS on M3 Max
+
+An experimental build of ScarlettMac Direct Metal Preview averaged **30.20 FPS** across two scripted gameplay walks from the prison cell into the corridor. The first averaged **29.75 FPS** and the warm repeat reached **30.65 FPS**. Both ran at 720p output with frame generation off. The [published launcher](runtime-preview/DIRECT-METAL.md) still targets the December 10 renderer.
+
+[![ScarlettMac Direct Metal gameplay on M3 Max. Lucia receives the objective to go with the prison guard. The in-game overlay reads 31.0 FPS.](assets/captures/scarlettmac-prologue-objective.jpg)](assets/captures/scarlettmac-prologue-objective.jpg)
+
+<sub><strong>ScarlettMac Direct Metal Preview</strong> · December 12, 2026 · Apple M3 Max, 48 GiB · Series S · 213 seconds after launch</sub>
+
+The camera turns, Lucia crosses the room and the objective changes to “Go with the prison guard.” In the corridor, the warm run averaged **26.60 FPS over its final 35 seconds**. Across both walks, 20 of 50 five-second intervals reached 30 FPS. The frame rate still varies with the view.
+
+<table>
+<tr>
+<td width="50%"><a href="assets/captures/scarlettmac-prologue-turn.jpg"><img src="assets/captures/scarlettmac-prologue-turn.jpg" alt="ScarlettMac camera turn across the prison room at 32.4 FPS"></a><br><strong>Inside the cell</strong> · 32.4 FPS</td>
+<td width="50%"><a href="assets/captures/scarlettmac-prologue-dialogue.jpg"><img src="assets/captures/scarlettmac-prologue-dialogue.jpg" alt="ScarlettMac shows Lucia and subtitled dialogue at 30.0 FPS"></a><br><strong>Dialogue with the guard</strong> · 30.0 FPS</td>
+</tr>
+<tr>
+<td width="50%"><a href="assets/captures/scarlettmac-prologue-corridor.jpg"><img src="assets/captures/scarlettmac-prologue-corridor.jpg" alt="ScarlettMac shows Lucia walking down the corridor at 27.6 FPS"></a><br><strong>Leaving the room</strong> · 27.6 FPS</td>
+<td width="50%"><a href="assets/captures/scarlettmac-prologue-gate.jpg"><img src="assets/captures/scarlettmac-prologue-gate.jpg" alt="ScarlettMac shows Lucia at the barred gate at 27.0 FPS"></a><br><strong>At the gate</strong> · 27.0 FPS</td>
+</tr>
+</table>
+
+The screenshots retain the live counter. The averages use 7,578 renderer presentations over 250.92 seconds of gameplay, excluding startup and menus. The test used lighter textures, shorter draw distance and lower crowd and traffic density. The full mission remains unverified.
+
+[ScarlettMac gameplay PDF](docs/measurements/ScarlettMac-Prologue.pdf) · [Six-walk comparison](docs/measurements/2026-12-12-scarlettmac-prologue.md) · [Raw measurements](docs/measurements/2026-12-12-scarlettmac-prologue.csv) · [See the test settings](runtime-preview/DIRECT-METAL.md#december-12-gameplay-settings)
+
+## ScarlettMac progress
+
+| Date | Configuration | What we saw on M3 Max |
+| --- | --- | --- |
+| [December 12](docs/measurements/2026-12-12-scarlettmac-prologue.md) | ScarlettMac Direct Metal Preview, updated renderer | The two walks averaged 30.20 FPS together. Both reached the hallway. |
+| [December 10](docs/measurements/2026-12-10-direct-metal-preview.md) | ScarlettMac Direct Metal Preview, original renderer | A different replay reached the guard in the hallway. Ten samples had a median of 27.8 FPS. |
+| [November 27](docs/compatibility.md#november-27-in-world-controls) | ScarlettMac Runtime Preview, D3DMetal | The first camera and movement test reached the cellmate prompt. Movement had a median of 2.8 FPS. |
+
+The routes, renderer revisions and measurement windows changed between dates. ScarlettMac supplies the launcher, resource checks and measurement tools. [WinMac](runtime-preview/SOURCE-NOTICES.md#direct-metal-preview) supplies the Direct Metal renderer and bridge.
+
+<details>
+<summary><strong>ScarlettMac capture archive</strong> · Earlier controls, lighting, cinematics and menus</summary>
 
 ## Prologue movement and camera on M3 Max
 
-<p align="center">
-  <img src="https://img.shields.io/badge/First%20movement%20and%20camera%20controls%20work-D1242F?style=for-the-badge" alt="First movement and camera controls work">
-</p>
+<sub>ScarlettMac Runtime Preview · November 27, 2026</sub>
 
 ScarlettMac rendered the prison room and responded to movement and camera input. Opposite camera inputs turned the view in opposite directions, with a steady view between them. Movement input walked Lucia away from the window and across the room. The tutorial advanced to the prompt to approach a cellmate.
 
@@ -56,9 +69,7 @@ In the November 27 D3DMetal room test, frame rate was roughly 1 to 3 FPS. Part o
 
 ## Earlier opening captures
 
-<p align="center">
-  <sub>November 26, 2026</sub>
-</p>
+<sub>ScarlettMac · November 26, 2026</sub>
 
 <table>
   <tr>
@@ -79,7 +90,7 @@ In the November 27 D3DMetal room test, frame rate was roughly 1 to 3 FPS. Part o
 
 ## Lit world on an 18 GB M3 Pro with the checkpoint runtime
 
-<sub>November 26, 2026 · MacBook Pro, Apple M3 Pro, 18 GB · CrossOver Wine + D3DMetal · 1280×720 output</sub>
+<sub>ScarlettMac Runtime Preview · November 26, 2026 · MacBook Pro, Apple M3 Pro, 18 GB · CrossOver Wine + D3DMetal · 1280×720 output</sub>
 
 The contributor traced missing lighting to compute shaders written for the console’s 64-lane waves. The November 26 checkpoint adds opt-in translation for supported wave reductions, first-lane reads and cross-half lane reads on the Mac’s 32-lane GPU (`VICTORY_WAVE64_REDUCE=1`). The contributor reported 50 distinct dropped compute shaders before the change and 28 with it enabled. [Checkpoint settings](runtime-preview/BUILD.md#november-26-source-checkpoint) · [Contributor’s measurements](https://github.com/paveledits/ScarlettMac/pull/6)
 
@@ -106,7 +117,7 @@ In the contributor’s 18 GB tests, the title reached about 14 GB of memory foot
 
 ## Earlier captures
 
-These images are from tests that preceded the captures above. They are ordered from newer native-window tests down to the earliest XCL setup screens.
+ScarlettMac’s early window captures show progress from the XCL setup screens to the 3D opening. The newest captures appear first.
 
 <table>
   <tr>
@@ -129,6 +140,8 @@ These images are from tests that preceded the captures above. They are ordered f
 
 [Replay details](docs/compatibility.md#scarlettmac-opening-cinematic) · [Development test results](docs/compatibility.md#earlier-development-tests)
 
+</details>
+
 ScarlettMac is an experimental Xbox Series X|S compatibility project for Apple Silicon Macs. The XCL build and the VIctory-macOS Runtime Preview use D3DMetal through CrossOver. Direct Metal Preview uses WinMac’s Metal bridge with CrossOver Wine. [XCL](https://github.com/xcl-dev/xcl)
 
 [Build and run XCL](#build-and-run) · [ScarlettMac Runtime Preview](runtime-preview/BUILD.md) · [Direct Metal Preview](runtime-preview/DIRECT-METAL.md) · [Compatibility results](docs/compatibility.md)
@@ -137,26 +150,18 @@ ScarlettMac is an experimental Xbox Series X|S compatibility project for Apple S
 
 | Build tested on M3 Max | Latest verified result |
 | --- | --- |
-| ScarlettMac Direct Metal Preview | Verified Prologue movement and camera response, with 23.6 to 30.0 FPS in the measured gameplay window. |
+| ScarlettMac Direct Metal Preview | [30.20 FPS across two updated Prologue walks](docs/measurements/2026-12-12-scarlettmac-prologue.md), with camera input, the guard objective and movement into the corridor. |
 | ScarlettMac XCL | First-run menus accepted controller input. The game reached world loading and read scene assets. |
 | ScarlettMac Runtime Preview checkpoint | Confirmed the offline player picker from a launcher marker and reached story loading. The game stopped during a timing check. |
 | ScarlettMac Runtime Preview performance build | Rendered the lit Prologue prison room, responded to camera and movement input, and advanced to the cellmate objective at roughly 1 to 3 fps. |
 | Earlier ScarlettMac experiments | Rendered the overexposed Prologue yard. A separate Gone Fishing replay reached its first heavy 3D frame. |
 | Local Cool Fox experiments | Rendered a lit street and a character close-up during the opening. Later trials hit a D3DMetal read fault. |
 
-[Latest native-window tests](docs/compatibility.md#november-27-in-world-controls) · [Runtime checkpoint](docs/compatibility.md#scarlettmac-runtime-preview-checkpoint) · [Cool Fox graphics tests](docs/compatibility.md#cool-fox-graphics-experiments)
+[ScarlettMac Direct Metal tests](docs/compatibility.md#december-12-scarlettmac-direct-metal) · [Runtime checkpoint](docs/compatibility.md#scarlettmac-runtime-preview-checkpoint) · [Cool Fox graphics tests](docs/compatibility.md#cool-fox-graphics-experiments)
 
 ### XCL launch milestones
 
-<picture>
-  <source media="(max-width: 480px) and (prefers-color-scheme: dark)" srcset="assets/gta-launch-milestones-mobile-dark.svg">
-  <source media="(max-width: 480px) and (prefers-color-scheme: light)" srcset="assets/gta-launch-milestones-mobile-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="assets/gta-launch-milestones-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/gta-launch-milestones-light.svg">
-  <img alt="ScarlettMac XCL launch milestones on M3 Max. Offline boot, intro graphics, and menus with controller input at about 30 FPS are verified. Loading artwork and asset reads were observed. In-world graphics and controls are open for XCL." src="assets/gta-launch-milestones-dark.svg">
-</picture>
-
-[Compatibility measurements and reproduction steps](docs/compatibility.md)
+ScarlettMac XCL reached offline boot, the opening graphics, controller input in menus and the world loading screen. The gameplay captures above used ScarlettMac Direct Metal Preview. [XCL measurements and reproduction steps](docs/compatibility.md#gta-vi-verification)
 
 ## Contribute
 
@@ -167,20 +172,15 @@ Join the [ScarlettMac Discord](https://discord.gg/EJKCj64geW) to share progress,
 
 ## How it works
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/compatibility-flow-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/compatibility-flow-light.svg">
-  <img alt="An Xbox Series game runs through ScarlettMac and XCL. Rosetta 2 runs the x64 code, and D3DMetal runs the graphics on the Mac GPU." src="assets/compatibility-flow-dark.svg">
-</picture>
-
-XCL supplies Xbox system services. Rosetta 2 runs the game’s x64 code, and D3DMetal runs the translated graphics on the Mac GPU.
+ScarlettMac runs x86-64 code through Wine and Rosetta on Apple Silicon. The Direct Metal Preview uses WinMac’s bridge to submit graphics work to Metal. The XCL and VIctory-macOS builds use D3DMetal through CrossOver. Each has its own build guide and test results.
 
 ## Tested on Mac
 
-Earlier XCL and D3DMetal results through November 27, 2026. Community game results are contributor reports. FPS depends on the scene, build, and settings in each report.
+ScarlettMac results through December 12, 2026. Community game results are contributor reports. FPS depends on the scene, build, and settings in each report.
 
 | Mac | Date | Game result | XCL synthetic system checks |
 | --- | --- | --- | --- |
+| MacBook Pro, M3 Max, 48 GiB | Dec 12 | [ScarlettMac Direct Metal Preview](docs/measurements/2026-12-12-scarlettmac-prologue.md) averaged 29.75 and 30.65 FPS in two 720p walks through the Prologue. | Separate from XCL |
 | MacBook Pro, M3 Max, 48 GB | Nov 27 | ScarlettMac rendered the lit Prologue prison room. Movement and camera response were verified at roughly 1 to 3 FPS. Part of the opening showed subtitles over black. [Controls trial](docs/compatibility.md#november-27-in-world-controls) | 44/50 on CrossOver Preview with D3DMetal 4.0 beta 3. 47/50 on CrossOver 26.3 with D3DMetal 3.0. [System checks](docs/compatibility.md#november-27-follow-up) |
 | MacBook Pro, M3 Pro, 18 GB | Nov 26 | The Series S checkpoint with wave64 changes rendered a lit street and character. Frames took 2 to 30 seconds. [Contributor test](https://github.com/paveledits/ScarlettMac/pull/6) | |
 | M4 Pro, 24 GB | Nov 27 | A Discord tester reported finishing the intro. The exact game build is unspecified. [Discord report](https://discord.com/channels/1575463431388135525/1575463432075874447/1575847149382406155) | 44/50. [System checks](https://github.com/paveledits/ScarlettMac/issues/10) |
@@ -201,6 +201,10 @@ The M3 Max also passed the scripted TuxBox Lanes replay on November 24, includin
 [Measurements, known issues, and reproduction steps](docs/compatibility.md)
 
 ## Build and run
+
+For the Metal renderer, start with [ScarlettMac Direct Metal Preview](runtime-preview/DIRECT-METAL.md). The guide distinguishes the published launcher from the December 12 benchmark build.
+
+### ScarlettMac XCL
 
 Use an Apple Silicon Mac with CrossOver Preview and create a dedicated Windows 11 64-bit bottle named `ScarlettLab` with D3DMetal enabled. Keep the executable and accompanying unpacked game files together in their original directory structure. [CrossOver](https://www.codeweavers.com/crossover)
 
@@ -226,6 +230,8 @@ The repository distributes project source, patches, and launcher scripts. Supply
 The preview builds from pinned VIctory-macOS source. The November 26 checkpoint accepts an offline-picker confirmation marker, checks mesh pipelines against Metal’s output limit, and offers an input trace for testing in-world controls. The November 27 performance recipe reached and verified movement and camera response in the lit Series S Prologue room on an M3 Max, at about 1 to 3 fps. The recipe contributor reported about 4 fps on a 24 GB M5 Pro. [Build and verify ScarlettMac Runtime Preview](runtime-preview/BUILD.md)
 
 ## Credits and license
+
+ScarlettMac Direct Metal Preview integrates [WinMac](https://github.com/sahib453/WinMac) under GPL-3.0-or-later. [Renderer revisions, authors and notices](runtime-preview/SOURCE-NOTICES.md#direct-metal-preview)
 
 This project builds on XCL by ivall and the macOS work by utkarshxdev. [ivall/xcl](https://github.com/ivall/xcl), [utkarshxdev/xcl-mac](https://github.com/utkarshxdev/xcl-mac)
 

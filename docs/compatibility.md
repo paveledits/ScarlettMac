@@ -1,4 +1,12 @@
-# Compatibility results
+# ScarlettMac compatibility results
+
+## December 12 ScarlettMac Direct Metal
+
+On an M3 Max with 48 GiB, two 720p Series S Prologue walks averaged **30.20 FPS** across 250.92 seconds of gameplay. The first averaged 29.75 FPS. The warm repeat averaged 30.65 FPS and reached the corridor gate. Frame generation was off. The warm repeat averaged 26.60 FPS over the last 35 seconds. Two separate native-sampling trials stopped on macOS memory warnings.
+
+[![ScarlettMac gameplay in the prison corridor with the original 27.6 FPS counter](../assets/captures/scarlettmac-prologue-corridor.jpg)](../assets/captures/scarlettmac-prologue-corridor.jpg)
+
+[ScarlettMac captures and six-walk results](measurements/2026-12-12-scarlettmac-prologue.md) · [Test settings](../runtime-preview/DIRECT-METAL.md#december-12-gameplay-settings)
 
 ## December 10 Direct Metal Preview
 
@@ -8,7 +16,7 @@ A separate session ran 18m 19s before a normal window close. Another ended at 8m
 
 [Build and launch](../runtime-preview/DIRECT-METAL.md) · [December 10 measurement report](measurements/2026-12-10-direct-metal-preview.md)
 
-Tested on an Apple M3 Max with D3DMetal 4.0 beta 3. The November 27 controls trial used a locally built CrossOver 26.3 Wine. Earlier tests also used CrossOver Preview 27.0.0.41073.
+The November D3DMetal tests used an Apple M3 Max with D3DMetal 4.0 beta 3. The November 27 controls trial used a locally built CrossOver 26.3 Wine. Earlier tests also used CrossOver Preview 27.0.0.41073.
 
 ## November 27 in-world controls
 

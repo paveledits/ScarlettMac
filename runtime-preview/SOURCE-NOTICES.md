@@ -1,4 +1,4 @@
-# Source notices
+# ScarlettMac | Source notices
 
 The preview patches, build script, and launcher are distributed under GPL-3.0-or-later. Each recipe reconstructs its complete corresponding source and keeps the upstream notices. See [LICENSE](LICENSE).
 
@@ -24,3 +24,5 @@ Wine, Apple's D3DMetal, the compiler toolchain, and any game files are supplied 
 ## Direct Metal Preview
 
 ScarlettMac's launcher uses the WinMac runtime and its Metal bridge from [sahib453/WinMac at 3dda229](https://github.com/sahib453/WinMac/commit/3dda22994ee76490dfd13c82a38aae094c140c37), under GPL-3.0-or-later. The upstream checkout supplies the runtime and bridge source, including its authorship and third-party notices. ScarlettMac supplies the launcher, local run safeguards and measurement report. [Pinned upstream LICENSE](https://github.com/sahib453/WinMac/blob/3dda22994ee76490dfd13c82a38aae094c140c37/LICENSE) · [Pinned upstream NOTICE](https://github.com/sahib453/WinMac/blob/3dda22994ee76490dfd13c82a38aae094c140c37/NOTICE) · [Build instructions](DIRECT-METAL.md)
+
+The [December 12 ScarlettMac tests](../docs/measurements/2026-12-12-scarlettmac-prologue.md) also used a separately compiled [WinMac 178b7a0](https://github.com/sahib453/WinMac/commit/178b7a067eecc0e4f1afe1c65a777ca56cfb83c8) with the existing bridge. Its [license](https://github.com/sahib453/WinMac/blob/178b7a067eecc0e4f1afe1c65a777ca56cfb83c8/LICENSE) and [third-party notices](https://github.com/sahib453/WinMac/blob/178b7a067eecc0e4f1afe1c65a777ca56cfb83c8/NOTICE) remain upstream.

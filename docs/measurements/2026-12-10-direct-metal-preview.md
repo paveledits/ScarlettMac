@@ -10,7 +10,7 @@ ScarlettMac supplies the launch modes, host guards and test reporting. The Direc
 
 ## Picture, input and frame rate
 
-![M3 Max Direct Metal FPS across the captured replay. The ten samples after the old cutoff are highlighted.](2026-12-10-direct-metal-preview.png)
+For gameplay screenshots from the later build, see [ScarlettMac’s December 12 Prologue walks](2026-12-12-scarlettmac-prologue.md). The measurements below cover the December 10 build.
 
 Window captures showed sunlit interior surfaces, character shading, movement prompts and changes in camera angle and character position during the replay. The input log recorded the scripted movement and camera keys. Later frames showed both the character and the guard in the hallway. The on-screen overlay displayed FPS, frame time, CPU and RAM during gameplay.
 

@@ -6,6 +6,10 @@ model, memory, Wine and graphics backend versions, game profile, cache state,
 and runtime flags for each test. Capture a visible frame at the point being
 compared and save the runtime log.
 
+## ScarlettMac Direct Metal gameplay
+
+The [December 12 Prologue comparison](measurements/2026-12-12-scarlettmac-prologue.md) includes each complete five-second window. Match captures to the input sequence before counting gameplay. To reproduce a walk average, sum its frames and divide by the elapsed time from the first window start to the last window end. For a combined result, add the scored durations of the walks. Exclude the time between launches. Report the slowest window and the count at or above the target alongside the average.
+
 ## Frame timing and title memory
 
 ```sh

@@ -1,4 +1,4 @@
-# Copy only the title pages that were written
+# ScarlettMac | Copy only the title pages that were written
 
 The contributor measured on Apple Silicon on November 26, 2026. Both runs
 used the same Wine setup, Series build (image hash `b99f876b74d4a77f`),

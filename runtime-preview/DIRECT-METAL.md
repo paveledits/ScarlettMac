@@ -1,6 +1,20 @@
 # ScarlettMac Direct Metal Preview
 
-The Direct Metal Preview integrates the WinMac Metal renderer with a ScarlettMac launcher for Apple Silicon. Run it with your own compatible Xbox Series executable and its original data folder. The December 10 report covers the tested Prologue scene, configuration and stability limits. [Measurements](../docs/measurements/2026-12-10-direct-metal-preview.md) · [Source notices](SOURCE-NOTICES.md#direct-metal-preview)
+ScarlettMac Direct Metal Preview integrates the WinMac Metal renderer with a launcher for Apple Silicon. Run it with your own compatible Xbox Series executable and its original data folder. [December 10 baseline](../docs/measurements/2026-12-10-direct-metal-preview.md) · [Source notices](SOURCE-NOTICES.md#direct-metal-preview)
+
+## December 12 gameplay settings
+
+The [ScarlettMac Prologue report](../docs/measurements/2026-12-12-scarlettmac-prologue.md) documents two completed gameplay walks averaging **30.20 FPS** together. The test used a separate release build of [WinMac 178b7a0](https://github.com/sahib453/WinMac/commit/178b7a067eecc0e4f1afe1c65a777ca56cfb83c8) and the existing Direct Metal bridge. The setup below still uses the December 10 pin, `3dda229`. Its launcher checks that revision. The December 12 result describes an experimental configuration.
+
+| ScarlettMac test setting | Value |
+| --- | --- |
+| Display | 853 × 480 input, temporal MetalFX to 1280 × 720, frame generation off |
+| Frame timing | 60 Hz renderer clock, 100 ms hitch threshold |
+| Scene | Series S Prologue save, draw distance 0.7, crowd and traffic density 0.5 each |
+| Materials and lighting | One less fine texture level where supported, estimated ambient light, selected ray passes skipped |
+| Memory | Buffer view cache and bounds checks enabled, 10 seconds for warning pressure to recover |
+
+Use a copy of the same profile for each attempt. Check the game window at the start and end of the walk. A timed script can move the camera differently if shaders are still compiling.
 
 ## Prepare the runtime
 

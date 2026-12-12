@@ -1,4 +1,4 @@
-# Source provenance
+# ScarlettMac | Source provenance
 
 The patch applies to [XCL Mac at d0d9889](https://github.com/utkarshxdev/xcl-mac/commit/d0d9889514e94195ebcdbf86e23a60f4f5756189), which builds on [XCL](https://github.com/ivall/xcl). XCL copyrights and notices remain in the source produced by `scripts/build.sh --prepare`. The patch records changes made on 24 November 2026.
 

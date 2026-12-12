@@ -1,4 +1,4 @@
-# Runtime preview baseline, 26 November 2026
+# ScarlettMac | Runtime preview baseline, 26 November 2026
 
 Measured on the development Mac (Apple M3 Pro, 18 GB, 4K display) with the
 November 26 checkpoint runtime, Wine 11 and Apple D3DMetal. The contributor
