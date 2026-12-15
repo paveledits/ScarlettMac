@@ -4,20 +4,21 @@
 
 <p align="center">
   <a href="#run-scarlettmac">Setup</a> ·
+  <a href="#live-performance-panel">Graph</a> ·
   <a href="#prologue-gameplay">Gameplay</a> ·
-  <a href="#performance">Benchmarks</a> ·
+  <a href="#performance">Results</a> ·
   <a href="https://discord.gg/EJKCj64geW">Discord</a>
 </p>
 
 <a name="latest-captures"></a><a name="scarlettmac-direct-metal-preview"></a>
 
-[![GTA VI Prologue running on ScarlettMac. Lucia turns toward the cell door as the guard objective appears.](assets/captures/scarlettmac-prologue-objective.jpg)](docs/measurements/2026-12-12-scarlettmac-prologue.md)
+[![ScarlettMac running the GTA VI Prologue with a live FPS trace and frame-time bars in the top right](assets/captures/scarlettmac-hud-turn.jpg)](assets/captures/scarlettmac-hud-turn.jpg)
 
-<p align="center"><sub>GTA VI Prologue · M3 Max · 720p · December 12, 2026</sub></p>
+<p align="center"><sub>GTA VI Prologue · Apple M3 Max · 720p · December 15, 2026 · Live counter at the instant of capture</sub></p>
 
-ScarlettMac is our experimental toolkit for running Xbox Series X|S games on Apple Silicon. The [launcher](scarlettmac.py) checks available memory and disk space, keeps your original save intact and records performance as you play.
+ScarlettMac is our experimental launcher and performance toolkit for Xbox Series X|S games on Apple Silicon. Pick a profile, check your Mac and start a session from the Dock. The game window shows how the frame rate changes as you move. Every run gets its own copy of your starting profile.
 
-**We reached the corridor gate in the GTA VI Prologue.** On our M3 Max, two experimental walks averaged **30.20 FPS** together. Our current Balanced preset averaged **26.76 FPS** from the prison room into the corridor. Frame generation was off for all three walks. We haven’t verified the full mission.
+**How far have we played?** We followed the guard to the corridor gate in the GTA VI Prologue. On our M3 Max, the Balanced preset averaged **26.76 FPS** across a completed walk. Two earlier experimental walks averaged **30.20 FPS** together. All three ran with frame generation off. We haven’t verified the full mission.
 
 ## Run ScarlettMac
 
@@ -30,9 +31,19 @@ git clone https://github.com/paveledits/ScarlettMac.git
 cd ScarlettMac
 ```
 
-**2. [Build the runtime](runtime-preview/DIRECT-METAL.md#build-the-runtime-once) and [save your paths](runtime-preview/DIRECT-METAL.md#save-your-paths).** Allow about an hour for the first build. To start in the Prologue, include your existing profile when you save the paths. If you skip the profile, each session starts fresh.
+**2. [Build the runtime and ScarlettMac bridge](runtime-preview/DIRECT-METAL.md#build-the-runtime-once).** Allow about an hour for the first build. Already have the December 15 runtime? [Add the new window and graph](runtime-preview/DIRECT-METAL.md#add-the-scarlettmac-window-and-graph-to-an-existing-build) without rebuilding the renderer.
 
-**3. Check your setup and play.**
+**3. Build and open the Mac app.**
+
+```sh
+./script/build_and_run.sh
+```
+
+<p align="center"><a href="assets/captures/scarlettmac-launcher.png"><img src="assets/captures/scarlettmac-launcher.png" width="584" alt="ScarlettMac launcher with Interactive mode and the Graph overlay selected"></a></p>
+
+In **Setup**, select the runtime source folder, game executable and an existing profile to resume the Prologue. Without a profile you start fresh. Click **Save and check**, choose **Interactive**, then **Play game**. Allow access to your external drive if macOS asks. Copy `.build/ScarlettMac.app` to Applications to open it from the Dock next time.
+
+Prefer Terminal? [Save your paths](runtime-preview/DIRECT-METAL.md#save-your-paths) once, then run the same preset.
 
 ```sh
 python3 scarlettmac.py --check && python3 scarlettmac.py
@@ -54,20 +65,28 @@ Click the game window to give it keyboard focus. You can play without a timer.
 
 </details>
 
+## Live performance panel
+
+**Graph** shows the last eight seconds. The mint line tracks FPS against a dashed 30 FPS reference. Each bar below it shows the slowest frame in a 200 ms interval. Orange marks at least 50 ms and pink marks at least 100 ms. **Peak** keeps the longest frame visible even after the rate recovers.
+
+In the [opening screenshot](assets/captures/scarlettmac-hud-turn.jpg), the live reading has recovered to **42.9 FPS** while **Peak** still shows a **133 ms** pause. The bottom row also shows CPU use across the Mac and the game process’s memory footprint. A progress bar appears while pipelines compile.
+
+For video, record the game window with **Graph** to show pacing, **Compact** for just FPS and milliseconds, or **Off** for an unobstructed shot. In Terminal, use `--hud graph`, `--hud compact` or `--hud off`.
+
 ## Prologue gameplay
 
-At the window, the game prompts you to move. We used the keyboard to back away, turn the camera toward the bunks and follow the guard into the corridor. These captures come from the December 15 walk. Select an image to see the original counter.
+These are unedited captures of the game window during a scripted walk. The movement prompts stay visible on the left as the camera turns. Select a frame for the full-size capture.
 
 <table>
 <tr>
-<td width="50%"><a href="assets/captures/scarlettmac-dec15-room.jpg"><img src="assets/captures/scarlettmac-dec15-room.jpg" alt="Lucia at the window with movement and camera prompts"></a><br><strong>151 s</strong> · Movement prompt</td>
-<td width="50%"><a href="assets/captures/scarlettmac-dec15-bunks.jpg"><img src="assets/captures/scarlettmac-dec15-bunks.jpg" alt="View across the bunk beds after a camera turn"></a><br><strong>213 s</strong> · Camera turn</td>
+<td width="50%"><a href="assets/captures/scarlettmac-hud-window.jpg"><img src="assets/captures/scarlettmac-hud-window.jpg" alt="Movement and camera prompts beside the sunlit prison window"></a><br><strong>150 s</strong> · Movement prompt</td>
+<td width="50%"><a href="assets/captures/scarlettmac-hud-cell.jpg"><img src="assets/captures/scarlettmac-hud-cell.jpg" alt="Camera looking past the bunks toward the cell door with the interaction tip visible"></a><br><strong>182 s</strong> · Looking toward the door</td>
 </tr>
 </table>
 
-[![Lucia walking beside the guard in the prison corridor with 32.2 FPS on the live counter](assets/captures/scarlettmac-dec15-corridor.jpg)](assets/captures/scarlettmac-dec15-corridor.jpg)
+The [new panel test](docs/measurements/2026-12-15-scarlettmac-hud.md) recorded **31.67 FPS** across 30.12 seconds in the room before a memory warning stopped that attempt. Only two of six intervals reached 30 FPS. The longer walks below used the earlier counter.
 
-<p align="center"><sub>266 s · Into the corridor · 32.2 FPS at the moment of capture</sub></p>
+[Earlier walk into the corridor](assets/captures/scarlettmac-dec15-corridor.jpg) · [Guard objective](assets/captures/scarlettmac-prologue-objective.jpg) · [At the gate](assets/captures/scarlettmac-prologue-gate.jpg)
 
 ## Performance
 
@@ -87,7 +106,7 @@ Balanced renders at 736 × 416 before upscaling and skips two levels of texture 
 
 ### Repeat the walk
 
-With a Prologue profile configured, run the timed test from the repository root.
+With a Prologue profile configured, choose **Timed walk** and **Start walk** in the Mac app, or run this from the repository root.
 
 ```sh
 python3 scarlettmac.py --walk

@@ -1,0 +1,51 @@
+--- a/tools/macos/metal-bridge.sh
++++ b/tools/macos/metal-bridge.sh
+@@ -751,4 +751,5 @@
+ static CAMetalLayer *layer;
+ static void *metal_view;
++#include "ScarlettHUD.h"
+
+ // WINMAC_METAL_RETINA=1 (off unless set). The backing scale of the screen the layer's window
+@@ -779,4 +780,6 @@
+         if (mfx_fg_enabled && layer.maximumDrawableCount < 3)
+             layer.maximumDrawableCount = 3;
++        NSView *gameView = (__bridge NSView *)metal_view;
++        if ([gameView isKindOfClass:[NSView class]]) smAttach(gameView);
+         CGSize points = layer.bounds.size;
+         CGFloat scale = window_scale();
+@@ -1516,4 +1519,8 @@
+     }
+
++    if (smStyle() == SMGraph || smStyle() == SMCompact) {
++        smSample(now, disp_fps, disp_ms, disp_cpu, disp_ram_gb, compiling, pipes_left, bar_frac);
++        return;
++    }
+     memset(hud, 0, sizeof(*hud));
+     const char *rows[4] = { row0, row1, row2, row3 };
+@@ -2071,4 +2078,5 @@
+             fps_overlay_on = a->value == 2 ? fps_overlay_env() : a->value != 0;
+             a->value = fps_overlay_on;
++            if (!fps_overlay_on) dispatch_async(dispatch_get_main_queue(), ^{ smPanel.hidden = YES; });
+             a->ok = 1;
+         } else if (a->op == 2 && a->slot == 2) {
+@@ -2747,12 +2755,14 @@
+             }
+         }
+-        if (fps_overlay_enabled() && fps_hud_pipeline) {
++        if (fps_overlay_enabled() && fps_hud_pipeline && smStyle() != SMOff) {
+             struct fps_hud_uniform hud;
+             fill_fps_hud(&hud, (float)viewport.width, (float)viewport.height, mfx_fg_enabled && mfx_fg_ok);
+-            fg_hud_last = hud; fg_hud_saved = 1;
+-            [encoder setRenderPipelineState:fps_hud_pipeline];
+-            [encoder setVertexBytes:&hud length:sizeof(hud) atIndex:0];
+-            [encoder setFragmentBytes:&hud length:sizeof(hud) atIndex:0];
+-            [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
++            if (smStyle() == SMOriginal) {
++                fg_hud_last = hud; fg_hud_saved = 1;
++                [encoder setRenderPipelineState:fps_hud_pipeline];
++                [encoder setVertexBytes:&hud length:sizeof(hud) atIndex:0];
++                [encoder setFragmentBytes:&hud length:sizeof(hud) atIndex:0];
++                [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
++            }
+         }
+         draw_panels(encoder, viewport);

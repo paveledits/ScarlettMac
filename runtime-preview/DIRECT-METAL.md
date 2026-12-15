@@ -18,10 +18,23 @@ git -C "$winmac_src" checkout --detach 781f76d0846a614112e3ac1c46ef5de3cf1ca09b 
 (
   cd "$winmac_src" &&
   WINMAC_DIAGNOSTICS=1 WINMAC_SKIP_LAUNCHER_BUILD=1 ./setup.sh
-)
+) &&
+./scripts/build-hud.sh "$winmac_src"
 ```
 
 Keep the Git checkout. ScarlettMac checks its revision and reads the defaults from that commit. Build the renderer and Metal bridge together. The launcher checks file paths and the Git revision but cannot confirm the origin of a custom binary.
+
+### Add the ScarlettMac window and graph to an existing build
+
+With the game closed, run `./scripts/build-hud.sh "$HOME/Developer/WinMac-v016"` from this repository. Substitute your pinned source directory. The script uses Homebrew's `/opt/homebrew/bin/x86_64-w64-mingw32-gcc`. For LLVM-MinGW set `SCARLETT_WINDOWS_CC` to the absolute path of `x86_64-w64-mingw32-clang` first.
+
+The script applies the [window patch](hud/bridge.patch) and [panel](hud/ScarlettHUD.h) to a temporary copy. The result goes in `target/scarlettmac-metal`. Your checkout and original `target/metal` bridge stay intact. New setups prefer the ScarlettMac bridge. If you saved paths earlier, choose the new directory under **Setup > Metal bridge** and click **Save and check**. You can also pass `--bridge "$HOME/Developer/WinMac-v016/target/scarlettmac-metal"` to try it for one session. A saved bridge path takes precedence over automatic selection.
+
+### Build the Mac app
+
+From this repository run `./script/build_and_run.sh`. The script compiles and opens a locally signed arm64 app at `.build/ScarlettMac.app`. Use `./script/build_and_run.sh --build` to build without opening. Copy the app to Applications to keep it in the Dock. Rebuild and replace your copy after updating the launcher.
+
+The app shares its path settings with the command line. In **Setup**, choose the runtime checkout, game executable and optional profile. Leave the bridge unset for automatic selection. If macOS asks, allow access to the volume holding these files. Choose **Interactive** for manual play or **Timed walk** for the scripted test. **Runs** opens the session folder. Use **Stop session** before quitting during play.
 
 ### Save your paths
 
@@ -35,7 +48,7 @@ python3 scarlettmac.py --save-paths \
 
 This checks the local installation and saves paths in `~/Library/Application Support/ScarlettMac/direct-metal-v016.json`. It exits without launching. If it prints `Saved local paths` and then stops on a memory warning, rerun `python3 scarlettmac.py --check` after pressure drops. Repeat the setup command with all your desired paths to replace them. Supplying `--source` ignores existing saved paths. Other path options override individual settings for one session.
 
-The standard build uses `target/metal`, `target/wine-cx`, `target/wineprefix-play` and the release renderer in `target/x86_64-pc-windows-gnullvm/release`. Custom builds can pass `--bridge`, `--wine`, `--wineprefix`, `--msc` and `--renderer`. For LLVM-MinGW builds that import `libunwind.dll`, place it beside the renderer or specify `--libunwind`. The measured run used a custom LLVM-MinGW build and CrossOver Wine. The upstream build procedure uses its own Wine installation.
+The default paths use `target/scarlettmac-metal` if built, otherwise `target/metal`, plus `target/wine-cx`, `target/wineprefix-play` and the release renderer in `target/x86_64-pc-windows-gnullvm/release`. Custom builds can pass `--bridge`, `--wine`, `--wineprefix`, `--msc` and `--renderer`. For LLVM-MinGW builds that import `libunwind.dll`, place it beside the renderer or specify `--libunwind`. The measured run used a custom LLVM-MinGW build and CrossOver Wine. The upstream build procedure uses its own Wine installation.
 
 ### Play or repeat the walk
 
@@ -43,6 +56,10 @@ The standard build uses `target/metal`, `target/wine-cx`, `target/wineprefix-pla
 | --- | --- |
 | `python3 scarlettmac.py --check` | Check paths and current system headroom without starting the game. |
 | `python3 scarlettmac.py` | Play with no timer or scripted input. Press Return to confirm, move with WASD and turn the camera with IJKL. |
+| `python3 scarlettmac.py --hud graph` | Show eight seconds of FPS and frame times. This is the default with the ScarlettMac bridge. |
+| `python3 scarlettmac.py --hud compact` | Show FPS and frame time on a single line. |
+| `python3 scarlettmac.py --hud off` | Hide the panel for a clean recording. The title bar still identifies ScarlettMac. |
+| `python3 scarlettmac.py --hud original` | Use the original counter. Older bridges use this for Graph and Compact as well. |
 | `python3 scarlettmac.py --walk` | Run the 287-second Prologue test, including startup, using the selected profile. |
 | `python3 scarlettmac.py --help` | Show options for output, timing, profiles, caches and runtime locations. |
 

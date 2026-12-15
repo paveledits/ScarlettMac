@@ -79,6 +79,29 @@ class ScarlettMacTests(unittest.TestCase):
             else:
                 self.assertEqual(env["WINMAC_KEYS"], "")
 
+    def test_hud_selection(self):
+        source = self.source
+        bridge = source / "target/scarlettmac-metal"
+        bridge.mkdir(parents=True)
+        marker = bridge / "ScarlettMac.hud"
+        marker.write_text("wrong revision")
+        options = ["--source", source, "--game", self.game, "--cache", self.root]
+        self.assertEqual(self.parse(*options).bridge, source / "target/metal")
+        marker.write_text(launcher.V016 + "\n")
+        self.assertEqual(self.parse(*options).bridge, bridge)
+        prefix = source / "target/wineprefix-play"
+        (prefix / "drive_c").mkdir(parents=True)
+        (prefix / "system.reg").touch()
+        for extra, mode in [([], "compact"), (["--hud", "graph"], "graph"),
+                            (["--hud", "off"], "off"), (["--hud", "original"], "original"),
+                            (["--bridge", self.root], "original")]:
+            with self.subTest(mode=mode), patch.dict(os.environ, {"SCARLETT_HUD": "compact"}), \
+                    patch.object(launcher, "require_file"), \
+                    patch.object(launcher.subprocess, "check_output", side_effect=[launcher.V016, ""]):
+                env = launcher.configure(self.parse(*options, *extra))
+                self.assertEqual(env["SCARLETT_HUD"], mode)
+                self.assertEqual(env["WINMAC_METAL_FPS_OVERLAY"], "0" if mode == "off" else "1")
+
     def test_wrong_renderer_revision_rejected(self):
         args = self.parse("--game", self.game, "--source", self.source)
         with patch.object(launcher.subprocess, "check_output", return_value=launcher.UPSTREAM):

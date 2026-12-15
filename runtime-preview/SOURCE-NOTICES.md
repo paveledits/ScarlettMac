@@ -23,6 +23,8 @@ Wine, Apple's D3DMetal, the compiler toolchain, and any game files are supplied 
 
 ## Direct Metal Preview
 
+The [Mac app](../launcher/ScarlettMac.swift), [icon](../launcher/Icon.swift), [performance panel](hud/ScarlettHUD.h) and [bridge changes](hud/bridge.patch) use GPL-3.0-or-later. The [bridge build script](../scripts/build-hud.sh) applies the changes to the pinned v0.1.6 source below. The [app build script](../script/build_and_run.sh) packages the Python launcher and notices.
+
 The [ScarlettMac launcher](../scarlettmac.py) is distributed under [GPL-3.0-or-later](LICENSE). Its default preset uses [sahib453/WinMac v0.1.6 at 781f76d](https://github.com/sahib453/WinMac/commit/781f76d0846a614112e3ac1c46ef5de3cf1ca09b) for the renderer and Metal bridge. [Upstream license](https://github.com/sahib453/WinMac/blob/781f76d0846a614112e3ac1c46ef5de3cf1ca09b/LICENSE) · [Third-party notices](https://github.com/sahib453/WinMac/blob/781f76d0846a614112e3ac1c46ef5de3cf1ca09b/NOTICE)
 
 The December 10 launcher uses the WinMac runtime and its Metal bridge from [sahib453/WinMac at 3dda229](https://github.com/sahib453/WinMac/commit/3dda22994ee76490dfd13c82a38aae094c140c37), under GPL-3.0-or-later. The upstream checkout supplies the runtime and bridge source, including its authorship and third-party notices. ScarlettMac supplies the launcher, local run safeguards and measurement report. [Pinned upstream LICENSE](https://github.com/sahib453/WinMac/blob/3dda22994ee76490dfd13c82a38aae094c140c37/LICENSE) · [Pinned upstream NOTICE](https://github.com/sahib453/WinMac/blob/3dda22994ee76490dfd13c82a38aae094c140c37/NOTICE) · [Build instructions](DIRECT-METAL.md)

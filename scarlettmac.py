@@ -50,6 +50,11 @@ def save_paths(args):
     Path(file.name).replace(CONFIG)
 
 
+def branded_bridge(path):
+    marker = path / "ScarlettMac.hud"
+    return marker.is_file() and marker.read_text().strip() == V016
+
+
 def parse_args(legacy=False):
     parser = ArgumentParser(description=NAME, allow_abbrev=False)
     parser.add_argument("--source", type=Path, help="Pinned WinMac checkout.")
@@ -57,6 +62,8 @@ def parse_args(legacy=False):
         parser.add_argument("--save-paths", action="store_true",
                             help="Check and replace the saved paths on this Mac without launching.")
         parser.add_argument("--render-scale", choices=("quality", "balanced"), help="Set internal resolution (default balanced).")
+        parser.add_argument("--hud", choices=("graph", "compact", "off", "original"),
+                            default=os.getenv("SCARLETT_HUD", "graph"), help="Choose the in-game stats panel.")
     parser.add_argument("--game", type=Path, help="Title executable on the Mac.")
     parser.add_argument("--wineprefix", type=Path, help="Dedicated initialized Wine prefix.")
     parser.add_argument("--bridge", type=Path, help="Output directory from metal-bridge.sh.")
@@ -102,7 +109,9 @@ def parse_args(legacy=False):
     args.runs = args.runs or Path.home() / "ScarlettMac Direct Metal Runs"
     target = args.source / "target"
     args.wineprefix = args.wineprefix or target / "wineprefix-play"
-    args.bridge = args.bridge or target / "metal"
+    if not args.bridge:
+        custom = target / "scarlettmac-metal"
+        args.bridge = custom if branded_bridge(custom) else target / "metal"
     if not legacy and not args.cache:
         args.cache = Path.home() / "Library/Caches/ScarlettMac/direct-metal-v016"
     if (args.benchmark or args.walk) and args.seconds is None:
@@ -225,6 +234,11 @@ def configure(args):
         env["WINMAC_FIDELITYFX_METALFX"] = args.upscaler
     if args.v016:
         env["WINMAC_UPSCALER_MODE"] = args.render_scale or "balanced"
+        mode = args.hud
+        if mode in ("graph", "compact") and not branded_bridge(args.bridge):
+            mode = "original"
+        env["SCARLETT_HUD"] = mode
+        env["WINMAC_METAL_FPS_OVERLAY"] = "0" if mode == "off" else "1"
     if args.lighter_textures:
         env["WINMAC_METAL_TEX_MIP_DROP"] = "1"
     if args.native_sampling:
@@ -386,7 +400,7 @@ def play(args, env, capacity, run):
     print(f"Logs and profile: {run}", flush=True)
     (run / "settings.txt").write_text(f"WINMAC_SOURCE={args.revision}\n" + "".join(
         f"{key}={env.get(key, '')}\n" for key in (
-            "WINMAC_OUTPUT", "WINMAC_FRAME_HZ", "WINMAC_FIDELITYFX_METALFX", "WINMAC_UPSCALER_MODE",
+            "SCARLETT_HUD", "WINMAC_OUTPUT", "WINMAC_FRAME_HZ", "WINMAC_FIDELITYFX_METALFX", "WINMAC_UPSCALER_MODE",
             "WINMAC_DRAW_SCALE", "WINMAC_CROWD_DENSITY", "WINMAC_TRAFFIC_DENSITY",
             "WINMAC_METAL_BUFFER_CACHE", "WINMAC_METAL_SHADOW_REFRESH", "WINMAC_METAL_BOUNDS",
             "WINMAC_METAL_NATIVE_SAMPLES", "WINMAC_BIAS_AS_GRADIENTS",
@@ -467,7 +481,9 @@ def main(legacy=False):
     print(f"{NAME} ({duration})", flush=True)
     print(f"Output {env['WINMAC_OUTPUT']}, lighting {args.lighting}, cache {args.cache or 'per run'}", flush=True)
     if args.v016:
-        print(f"WinMac v0.1.6, render scale {env['WINMAC_UPSCALER_MODE']}", flush=True)
+        print(f"ScarlettMac HUD: {env['SCARLETT_HUD']}, render scale {env['WINMAC_UPSCALER_MODE']}", flush=True)
+        if args.hud != env["SCARLETT_HUD"]:
+            print("For the ScarlettMac panel, build and select the bridge from scripts/build-hud.sh.", flush=True)
     clock = env.get("WINMAC_FRAME_HZ")
     print(f"MetalFX {env['WINMAC_FIDELITYFX_METALFX']}, frame generation off, clock {clock + ' Hz' if clock else 'game default'}, "
           f"texture levels omitted {env['WINMAC_METAL_TEX_MIP_DROP']}", flush=True)
