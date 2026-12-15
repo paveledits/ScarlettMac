@@ -1,11 +1,6 @@
-from importlib.util import module_from_spec, spec_from_file_location
-from pathlib import Path
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "runtime-preview" / "direct-metal.py"
-SPEC = spec_from_file_location("direct_metal", SCRIPT)
-direct_metal = module_from_spec(SPEC)
-SPEC.loader.exec_module(direct_metal)
+import scarlettmac as direct_metal
 
 
 class DirectMetalGuardTests(unittest.TestCase):

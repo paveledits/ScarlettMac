@@ -9,3 +9,5 @@ The BCPack test vectors are synthetic and can be reproduced with the generator i
 The optional Lanes patch contains changes to XCL only. TuxBox Lanes is independently available under the Apache License 2.0. [TuxBox license](https://github.com/brcly/TuxBox/blob/3086e0b0451aafb7d74dac44b1ebf7786bea06d4/LICENSE)
 
 The standalone VIctory-macOS runtime preview carries its own GPL-3.0-or-later license and upstream notices. [Runtime source provenance](runtime-preview/SOURCE-NOTICES.md)
+
+The [ScarlettMac Python launcher](scarlettmac.py) uses the [Runtime Preview license](runtime-preview/LICENSE), GPL-3.0-or-later. [WinMac and Direct Metal source notices](runtime-preview/SOURCE-NOTICES.md#direct-metal-preview)

@@ -1,5 +1,9 @@
 # ScarlettMac compatibility results
 
+## December 15 ScarlettMac Direct Metal
+
+The [WinMac v0.1.6 preset](../runtime-preview/DIRECT-METAL.md) reached the hallway on an M3 Max with 48 GiB. The measured walk averaged **26.76 FPS**, with a 22.95 FPS low over five seconds. The last 30 seconds averaged 30.61 FPS. Peak process footprint was 13.50 GiB. One earlier run stopped after 139 seconds of the 287-second test on a memory warning. [Screenshots and timing data](measurements/2026-12-15-scarlettmac-prologue.md)
+
 ## December 12 ScarlettMac Direct Metal
 
 On an M3 Max with 48 GiB, two 720p Series S Prologue walks averaged **30.20 FPS** across 250.92 seconds of gameplay. The first averaged 29.75 FPS. The warm repeat averaged 30.65 FPS and reached the corridor gate. Frame generation was off. The warm repeat averaged 26.60 FPS over the last 35 seconds. Two separate native-sampling trials stopped on macOS memory warnings.

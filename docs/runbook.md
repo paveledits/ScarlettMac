@@ -8,6 +8,8 @@ compared and save the runtime log.
 
 ## ScarlettMac Direct Metal gameplay
 
+After [one-time setup](../runtime-preview/DIRECT-METAL.md), run `python3 scarlettmac.py --check` and then `python3 scarlettmac.py --walk` with a copied Prologue profile. Check the recorded settings against the [December 15 walk](measurements/2026-12-15-scarlettmac-prologue.md). The automated summary starts at 160 seconds. Exclude intervals that show loading, a transition or a black screen.
+
 The [December 12 Prologue comparison](measurements/2026-12-12-scarlettmac-prologue.md) includes each complete five-second window. Match captures to the input sequence before counting gameplay. To reproduce a walk average, sum its frames and divide by the elapsed time from the first window start to the last window end. For a combined result, add the scored durations of the walks. Exclude the time between launches. Report the slowest window and the count at or above the target alongside the average.
 
 ## Frame timing and title memory
