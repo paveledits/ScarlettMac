@@ -27,18 +27,18 @@ xcrun swiftc "${flags[@]}" -parse-as-library launcher/ScarlettMac.swift -o "$bun
 xcrun swiftc "${flags[@]}" launcher/Icon.swift -o "$stage/icon"
 cp assets/brand/scarlettmac.png "$resources/"
 "$stage/icon" "$stage/App.iconset" "$resources/scarlettmac.png"
-/usr/bin/iconutil -c icns "$stage/App.iconset" -o "$resources/App.icns"
-cp scarlettmac.py runtime-preview/{DIRECT-METAL.md,SOURCE-NOTICES.md,LICENSE} "$resources/"
+/usr/bin/iconutil -c icns "$stage/App.iconset" -o "$resources/ScarlettMac.icns"
+cp scarlettmac.py scarlett_presence.py runtime-preview/{DIRECT-METAL.md,SOURCE-NOTICES.md,LICENSE} "$resources/"
 cat > "$bundle/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>ScarlettMac</string>
 <key>CFBundleName</key><string>ScarlettMac</string>
-<key>CFBundleIconFile</key><string>App</string>
+<key>CFBundleIconFile</key><string>ScarlettMac.icns</string>
 <key>CFBundleIdentifier</key><string>com.paveledits.ScarlettMac</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>2</string>
-<key>CFBundleShortVersionString</key><string>0.1</string>
+<key>CFBundleVersion</key><string>4</string>
+<key>CFBundleShortVersionString</key><string>0.1.0</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSRemovableVolumesUsageDescription</key><string>Read the game and runtime you selected, and save session logs on your drive.</string>

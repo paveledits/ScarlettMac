@@ -1,9 +1,15 @@
+> **Bring your own game files.** I don’t condone piracy. I share ScarlettMac to document progress in the emulation community. To test it, use your own legally obtained game files. This project provides no game executable, game data, saves, decryption keys or links to download games.
+
 <h1 align="center"><img src="assets/brand/scarlettmac.png" alt="ScarlettMac" width="116"></h1>
 
 <p align="center"><strong>Xbox Series X|S on Apple Silicon</strong></p>
 
 <p align="center">
+  <a href="https://github.com/paveledits/ScarlettMac/releases">Releases</a> ·
   <a href="#run-scarlettmac">Setup</a> ·
+  <a href="#commands">Commands</a> ·
+  <a href="#controllers">Controllers</a> ·
+  <a href="#discord-rich-presence">Rich Presence</a> ·
   <a href="#live-performance-panel">Graph</a> ·
   <a href="#prologue-gameplay">Gameplay</a> ·
   <a href="#performance">Results</a> ·
@@ -12,7 +18,7 @@
 
 <a name="latest-captures"></a><a name="scarlettmac-direct-metal-preview"></a>
 
-[![ScarlettMac with the palm logo and live timing graphs as Lucia turns at the window in the GTA VI Prologue](assets/captures/scarlettmac-palm-prologue.jpg)](assets/captures/scarlettmac-palm-prologue.jpg)
+[![Grand Theft Auto VI on ScarlettMac at the start of the Prologue](assets/captures/scarlettmac-window-title.jpg)](assets/captures/scarlettmac-window-title.jpg)
 
 <p align="center"><sub>GTA VI Prologue · Apple M3 Max · 720p · December 15, 2026</sub></p>
 
@@ -31,9 +37,9 @@ git clone https://github.com/paveledits/ScarlettMac.git
 cd ScarlettMac
 ```
 
-**2. [Build the runtime and ScarlettMac bridge](runtime-preview/DIRECT-METAL.md#build-the-runtime-once).** Allow about an hour for the first build. Already have the December 15 runtime? [Rebuild the bridge for the new graph](runtime-preview/DIRECT-METAL.md#add-the-scarlettmac-window-and-graph-to-an-existing-build) without rebuilding the renderer.
+**2. [Build the runtime and ScarlettMac bridge](runtime-preview/DIRECT-METAL.md#build-the-runtime-once).** Allow about an hour for the first build. Already have the December 15 runtime? [Rebuild the bridge](runtime-preview/DIRECT-METAL.md#add-the-scarlettmac-window-and-graph-to-an-existing-build) for the new window title, controller check and Discord support. You can keep your renderer.
 
-**3. Build and open the Mac app.**
+**3. Build and open the Mac app.** The [release](https://github.com/paveledits/ScarlettMac/releases) also includes a launcher for Apple Silicon. It is ad hoc signed and has no Apple notarization. If macOS blocks it, build locally from the matching source with the command below. Both options need the runtime and bridge from step 2.
 
 ```sh
 ./script/build_and_run.sh
@@ -49,11 +55,65 @@ Prefer Terminal? [Save your paths](runtime-preview/DIRECT-METAL.md#save-your-pat
 python3 scarlettmac.py --check && python3 scarlettmac.py
 ```
 
-Click the game window to give it keyboard focus. You can play without a timer.
+## Commands
 
-| Confirm | Move | Turn the camera |
-| :---: | :---: | :---: |
-| <kbd>Return</kbd> | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | <kbd>I</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> |
+Run these from the ScarlettMac folder. After setup you can use either the app or Terminal. Click the game window to give it keyboard focus.
+
+| In the app | Terminal command |
+| --- | --- |
+| **Build**<br>[Install the app](#run-scarlettmac) | `./script/build_and_run.sh` |
+| **Configure paths**<br>Setup > Save and check | [Save paths once](runtime-preview/DIRECT-METAL.md#save-your-paths) |
+| **Verify setup**<br>Check | `python3 scarlettmac.py --check` |
+| **Play without a timer**<br>Interactive > Play game | `python3 scarlettmac.py` |
+| **Check a controller**<br>Controller > Test | `python3 scarlettmac.py --test-controller` |
+| **Share activity**<br>Setup > Discord Rich Presence | `python3 scarlettmac.py --discord-id APP_ID` |
+| **Game icon**<br>Use a local PNG | [Copy the PNG](runtime-preview/DIRECT-METAL.md#game-window-icon) |
+| **Show the full panel**<br>Graph > Play game | `python3 scarlettmac.py --hud graph` |
+| **Show one line**<br>Compact > Play game | `python3 scarlettmac.py --hud compact` |
+| **Record without stats**<br>Off > Play game | `python3 scarlettmac.py --hud off` |
+| **Run the 287-second test**<br>Timed walk > Start walk | `python3 scarlettmac.py --walk` |
+| **Run the 380-second test**<br>Terminal only | `python3 scarlettmac.py --benchmark` |
+| **Stop a session**<br>Stop session | Control + C |
+| **Inspect results**<br>Runs | Open the folder printed at launch |
+| **See every option**<br>[Command reference](runtime-preview/DIRECT-METAL.md#play-or-repeat-the-walk) | `python3 scarlettmac.py --help` |
+
+## Discord Rich Presence
+
+Sharing is off by default. Open Discord desktop, then go to **Setup > Discord Rich Presence** in ScarlettMac. Paste the public **Application ID** from the [Discord Developer Portal](https://discord.com/developers/applications) and click **Save and check**. Choose **Interactive > Play game**. Clear the field and save to switch it off. Never enter a token or secret.
+
+Once the Grand Theft Auto VI window opens, ScarlettMac sends the game title, `ScarlettMac | Direct Metal` and a start time for the elapsed timer. Visibility depends on your Discord activity settings. [Setup and privacy](runtime-preview/DIRECT-METAL.md#discord-rich-presence)
+
+## Controllers
+
+Connect a controller to your Mac, select **Interactive**, choose a profile and click **Test**. Move a stick or press a button within 12 seconds. A detected input confirms the controller reached XInput. An idle connection confirms only that the device was found. Then choose **Play game**.
+
+| Controller and connection | Launch command |
+| --- | --- |
+| **Auto**<br>Use the current Wine input settings | `python3 scarlettmac.py --controller auto` |
+| **Xbox**<br>[Pair a supported Xbox controller](https://support.apple.com/en-us/111101) | `python3 scarlettmac.py --controller xbox` |
+| **PS5**<br>[DualSense over USB or Bluetooth](https://support.apple.com/en-us/111100) | `python3 scarlettmac.py --controller ps5` |
+| **PS4**<br>[DualShock 4 over USB or Bluetooth](https://support.apple.com/en-us/111100) | `python3 scarlettmac.py --controller ps4` |
+| **PS3**<br>Try a DualShock 3 with a USB data cable (experimental) | `python3 scarlettmac.py --controller ps3` |
+| **Keys**<br>Ignore physical gamepads | `python3 scarlettmac.py --controller keyboard` |
+
+**Testing status.** We tested the input profiles, simulated button and stick readings, and the no-controller path through Wine. We haven’t verified these profiles with physical controllers on this Mac. PS3 is experimental. [PlayStation profiles can change the input setting in your dedicated Wine prefix](runtime-preview/DIRECT-METAL.md#controller-setup).
+
+### Controls
+
+| Action | Keys | Xbox | PS |
+| --- | --- | --- | --- |
+| Move | W A S D | Left stick | Left stick |
+| Look around | I J K L | Right stick | Right stick |
+| Confirm / back | Return / Delete | A / B | Cross / Circle |
+| Navigate | Arrow keys | D-pad | D-pad |
+| Other face buttons | X / Y | X / Y | Square / Triangle |
+| Shoulders | Q / E | LB / RB | L1 / R1 |
+| Triggers | Z / C | LT / RT | L2 / R2 |
+| Stick clicks | F / H | LS / RS | L3 / R3 |
+| Menu | Escape | Menu | Options or Start |
+| View | Tab | View | Share, Create or Select |
+
+Click inside the game window to capture the mouse. F6 toggles capture and Option + Escape releases it. Button assignments can vary with the game and controller driver.
 
 <details>
 <summary><strong>Continue a save, change settings or troubleshoot startup</strong></summary>
@@ -82,7 +142,11 @@ The header shows live FPS, frame time and the configured output size. A progress
 
 ## Prologue gameplay
 
-We used the in-game Skip prompt to reach the prison room early, then sent movement and camera inputs. Select either unedited capture to see the overlay at full size.
+**The latest window and Discord test averaged 28.43 FPS over 15.05 seconds** of visible Prologue footage. The [camera turned toward the bunks](assets/captures/scarlettmac-window-bunks.jpg) during the opening dialogue. A local test receiver confirmed the activity and clear requests. We haven’t verified a live Discord profile.
+
+An earlier sample averaged **31.23 FPS over 20.08 seconds**. Only two of four intervals reached 30 FPS. The slowest averaged 24.59 FPS and the fastest averaged 42.08 FPS while facing a wall. Memory pressure stopped both sessions early. See [captures and measurements](docs/measurements/2026-12-15-scarlettmac-preview.md) for the short runs and [completed walks](#performance) for longer tests.
+
+In an earlier test, we used the in-game Skip prompt to reach the prison room early, then sent movement and camera inputs. Select either unedited capture to see that version of the overlay at full size.
 
 <table>
 <tr>
@@ -91,7 +155,7 @@ We used the in-game Skip prompt to reach the prison room early, then sent moveme
 </tr>
 </table>
 
-The [new panel test](docs/measurements/2026-12-15-scarlettmac-hud.md#scarlettmac-technical-overlay) measured **25.63 FPS over 15.06 seconds** before a memory warning stopped the session. The completed walks below used an earlier counter.
+That [room sample](docs/measurements/2026-12-15-scarlettmac-hud.md#scarlettmac-technical-overlay) measured **25.63 FPS over 15.06 seconds** before a memory warning stopped the session. The completed walks below used an earlier counter.
 
 [Earlier walk into the corridor](assets/captures/scarlettmac-dec15-corridor.jpg) · [Guard objective](assets/captures/scarlettmac-prologue-objective.jpg) · [At the gate](assets/captures/scarlettmac-prologue-gate.jpg)
 

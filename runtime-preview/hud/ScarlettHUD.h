@@ -1,4 +1,5 @@
 #import <AppKit/AppKit.h>
+#include <dlfcn.h>
 #include <stdatomic.h>
 #include <stdint.h>
 #include <math.h>
@@ -193,20 +194,67 @@ static ScarlettStatsView *smPanel;
 static __weak NSWindow *smWindow;
 static _Atomic int smPending;
 
+static NSString *const smGTATitle = @"Grand Theft Auto VI | ScarlettMac";
+
+static NSString *smCaption(NSString *title) {
+    if (!title.length) return @"ScarlettMac";
+    if ([title hasPrefix:@"Americas"] || [title hasPrefix:@"ScarlettMac  /  Americas"] ||
+        [title isEqualToString:@"Grand Theft Auto VI"] || [title isEqualToString:smGTATitle])
+        return smGTATitle;
+    if ([title hasPrefix:@"ScarlettMac"] || [title hasSuffix:@" running on ScarlettMac"]) return title;
+    return [title stringByAppendingString:@" running on ScarlettMac"];
+}
+
+static void smGameName(void) {
+    CFTypeRef (*current)(void) = dlsym(RTLD_DEFAULT,"_LSGetCurrentApplicationASN");
+    OSStatus (*update)(int,CFTypeRef,CFStringRef,CFTypeRef,CFDictionaryRef *) =
+        dlsym(RTLD_DEFAULT,"_LSSetApplicationInformationItem");
+    CFStringRef *key = dlsym(RTLD_DEFAULT,"_kLSDisplayNameKey");
+    CFTypeRef app = current ? current() : NULL;
+    if (!app || !update || !key || !*key || update(-2,app,*key,CFSTR("Grand Theft Auto VI"),NULL) != noErr)
+        NSProcessInfo.processInfo.processName = @"Grand Theft Auto VI";
+}
+
+static NSImage *smGameIcon(NSImage *art) {
+    return [NSImage imageWithSize:NSMakeSize(512,512) flipped:NO drawingHandler:^BOOL(NSRect bounds) {
+        NSRect tile = NSInsetRect(bounds,50,50);
+        [[NSBezierPath bezierPathWithRoundedRect:tile xRadius:96 yRadius:96] addClip];
+        [NSColor.blackColor setFill];
+        NSRectFill(tile);
+        CGFloat scale = 412 / MAX(art.size.width, art.size.height);
+        CGFloat w = art.size.width * scale, h = art.size.height * scale;
+        [art drawInRect:NSMakeRect(256-w/2,256-h/2,w,h) fromRect:NSZeroRect
+              operation:NSCompositingOperationSourceOver fraction:1 respectFlipped:YES
+                  hints:@{NSImageHintInterpolation:@(NSImageInterpolationHigh)}];
+        return YES;
+    }];
+}
+
 static void smAttach(NSView *view) {
     NSWindow *win = view.window;
     if (!win) return;
-    if (![win.title hasPrefix:@"ScarlettMac"]) {
-        win.title = win.title.length ? [@"ScarlettMac  /  " stringByAppendingString:win.title] : @"ScarlettMac";
-    }
+    NSString *caption = smCaption(win.title);
+    if (![win.title isEqualToString:caption]) win.title = caption;
     if (win == smWindow) return;
     smWindow = win;
-    NSApp.applicationIconImage = [NSImage imageWithSize:NSMakeSize(512,512) flipped:NO drawingHandler:^BOOL(NSRect bounds) {
-        NSRect tile = NSInsetRect(bounds,50,50);
-        [[NSBezierPath bezierPathWithRoundedRect:tile xRadius:96 yRadius:96] addClip];
-        [smLogo() drawInRect:tile];
-        return YES;
-    }];
+    if ([caption isEqualToString:smGTATitle]) {
+        smGameName();
+        fprintf(stderr,"ScarlettMac: Grand Theft Auto VI window ready\n");
+    }
+    NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/ScarlettMac/game-icon.png"];
+    NSImage *art = [[NSImage alloc] initWithContentsOfFile:path];
+    NSImage *icon = smGameIcon(art.isValid && art.size.width > 0 && art.size.height > 0 ? art : smLogo());
+    NSApp.applicationIconImage = icon;
+    win.miniwindowImage = icon;
+    if (win.styleMask & NSWindowStyleMaskTitled) {
+        NSTitlebarAccessoryViewController *badge = [NSTitlebarAccessoryViewController new];
+        NSImageView *image = [[NSImageView alloc] initWithFrame:NSMakeRect(0,0,28,24)];
+        image.image = icon;
+        image.imageScaling = NSImageScaleProportionallyUpOrDown;
+        badge.view = image;
+        badge.layoutAttribute = NSLayoutAttributeRight;
+        [win addTitlebarAccessoryViewController:badge];
+    }
     fprintf(stderr,"ScarlettMac: window attached, HUD mode %d\n", smStyle());
     if (smStyle()==SMOff || smStyle()==SMOriginal) return;
     [smPanel removeFromSuperview];

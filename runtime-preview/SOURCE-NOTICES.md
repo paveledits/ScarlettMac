@@ -23,7 +23,7 @@ Wine, Apple's D3DMetal, the compiler toolchain, and any game files are supplied 
 
 ## Direct Metal Preview
 
-The [Mac app](../launcher/ScarlettMac.swift), [icon](../launcher/Icon.swift), [performance panel](hud/ScarlettHUD.h) and [bridge changes](hud/bridge.patch) use GPL-3.0-or-later. The [bridge build script](../scripts/build-hud.sh) applies the changes to the pinned v0.1.6 source below. The [app build script](../script/build_and_run.sh) packages the Python launcher and notices.
+The [Mac app](../launcher/ScarlettMac.swift), [icon](../launcher/Icon.swift), [performance panel](hud/ScarlettHUD.h), [controller check](hud/controller-check.c), [Discord integration](../scarlett_presence.py) and [bridge changes](hud/bridge.patch) use GPL-3.0-or-later. The [bridge build script](../scripts/build-hud.sh) applies the changes to the pinned v0.1.6 source below. The [app build script](../script/build_and_run.sh) packages the Python launcher, Discord integration and notices.
 
 The [ScarlettMac launcher](../scarlettmac.py) is distributed under [GPL-3.0-or-later](LICENSE). Its default preset uses [sahib453/WinMac v0.1.6 at 781f76d](https://github.com/sahib453/WinMac/commit/781f76d0846a614112e3ac1c46ef5de3cf1ca09b) for the renderer and Metal bridge. [Upstream license](https://github.com/sahib453/WinMac/blob/781f76d0846a614112e3ac1c46ef5de3cf1ca09b/LICENSE) · [Third-party notices](https://github.com/sahib453/WinMac/blob/781f76d0846a614112e3ac1c46ef5de3cf1ca09b/NOTICE)
 

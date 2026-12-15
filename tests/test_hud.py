@@ -25,6 +25,14 @@ static id<MTLDevice> device;
 int main(void) {
     @autoreleasepool {
         assert(smLogo().isValid);
+        assert(smGameIcon(smLogo()).isValid);
+        NSString *title = @"Grand Theft Auto VI | ScarlettMac";
+        assert([smCaption(@"Americas") isEqualToString:title]);
+        assert([smCaption(@"Grand Theft Auto VI") isEqualToString:title]);
+        assert([smCaption(@"ScarlettMac  /  Americas") isEqualToString:title]);
+        assert([smCaption(title) isEqualToString:title]);
+        assert([smCaption(@"Demo") isEqualToString:@"Demo running on ScarlettMac"]);
+        assert([smCaption(@"") isEqualToString:@"ScarlettMac"]);
         SMReading r = {0};
         uint64_t t = 1000000000;
         assert(smUpdate(&r,t,30) && r.p95 < 0 && r.peak < 0);

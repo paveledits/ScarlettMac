@@ -45,6 +45,29 @@ class ScarlettMacTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.parse()
 
+    def test_discord_is_opt_in_and_interactive(self):
+        flags = ["--source", self.source, "--game", self.game]
+        app_id = "123456789012345678"
+        self.assertIsNone(self.parse(*flags).discord_id)
+        self.assertEqual(self.parse(*flags, "--discord-id", app_id).discord_id, app_id)
+        for option in ("--test-controller", "--check", "--walk", "--benchmark", "--save-paths"):
+            with self.subTest(option=option), patch("sys.stderr"), self.assertRaises(SystemExit):
+                self.parse(*flags, "--discord-id", app_id, option)
+        for value in ("", "123", "a" * 19, "9" * 20):
+            with self.subTest(value=value), patch("sys.stderr"), self.assertRaises(SystemExit):
+                self.parse(*flags, "--discord-id", value)
+
+    def test_discord_waits_for_game_window(self):
+        from io import BytesIO
+        marker = b"ScarlettMac: Grand Theft Auto VI window ready"
+        stream = BytesIO(b"x" * (1024 * 1024 - 10) + marker + b"\n")
+        with patch("scarlett_presence.Presence") as cls:
+            self.assertIsNone(launcher.start_presence("123", stream))
+            cls.assert_not_called()
+            self.assertIs(launcher.start_presence("123", stream), cls.return_value)
+            cls.assert_called_once_with("123", "Grand Theft Auto VI")
+            cls.return_value.start.assert_called_once()
+
     def test_legacy_entry_ignores_saved_v016_paths(self):
         launcher.CONFIG.parent.mkdir()
         launcher.CONFIG.write_text("invalid")
@@ -76,8 +99,53 @@ class ScarlettMacTests(unittest.TestCase):
             self.assertEqual(env["WINMAC_OUTPUT"], "1280x720")
             if flags:
                 self.assertIn("158:S:8", env["WINMAC_KEYS"])
+                self.assertEqual(env["WINMAC_HOST_PADS"], "0")
             else:
                 self.assertEqual(env["WINMAC_KEYS"], "")
+                self.assertEqual(env["WINMAC_ONE_PAD"], "1")
+                self.assertEqual(env["WINMAC_HOST_PADS"], "1")
+
+    def test_controller_profiles(self):
+        for mode in ("ps3", "ps4", "ps5", "xbox", "auto", "keyboard"):
+            with self.subTest(mode=mode):
+                env = {}
+                launcher.configure_controller(env, mode)
+                self.assertEqual(env["WINMAC_HOST_PADS"], "0" if mode == "keyboard" else "1")
+                self.assertEqual(env.get("WINMAC_PROMPTS"), "playstation" if mode.startswith("ps") else
+                                 "xbox" if mode == "xbox" else None)
+                self.assertEqual("SDL_JOYSTICK_HIDAPI_PS3" in env, mode == "ps3")
+                self.assertEqual("SDL_JOYSTICK_HIDAPI_PS4_RUMBLE" in env, mode == "ps4")
+
+    def test_probe_requires_manual_controller_mode(self):
+        for extra in (["--controller", "keyboard"], ["--walk"], ["--benchmark"], ["--check"], ["--save-paths"]):
+            with self.subTest(extra=extra), patch("sys.stderr"), self.assertRaises(SystemExit):
+                self.parse("--test-controller", *extra)
+
+    def test_sony_profile_preserves_existing_wine_settings(self):
+        args = self.parse("--source", self.source, "--game", self.game, "--controller", "ps5")
+        args.wine = self.root / "lib/wine/x86_64-unix/wine"
+        args.wineserver = self.root / "bin/wineserver"
+        sdl = self.root / "lib64/libSDL2-2.0.0.dylib"
+        sdl.parent.mkdir()
+        env = {"SCARLETT_CONTROLLER": "ps5"}
+        with patch.object(launcher.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "SDL2"):
+                launcher.prepare_controller(args, env)
+            run.assert_not_called()
+            sdl.touch()
+            run.return_value.stdout = "    DisableHidraw    REG_DWORD    0x0\n"
+            with self.assertRaisesRegex(ValueError, "preserved"):
+                launcher.prepare_controller(args, env)
+            run.return_value.stdout = "    DisableHidraw    REG_DWORD    0x1\n"
+            launcher.prepare_controller(args, env)
+            self.assertEqual(run.call_count, 2)
+            self.assertTrue(all("query" in c.args[0] for c in run.call_args_list))
+            run.return_value.stdout = "HKEY_LOCAL_MACHINE...winebus\n"
+            with patch("builtins.print"):
+                launcher.prepare_controller(args, env)
+            self.assertIn("add", run.call_args_list[-2].args[0])
+            self.assertNotIn("/f", run.call_args_list[-2].args[0])
+            self.assertIn("-w", run.call_args.args[0])
 
     def test_hud_selection(self):
         source = self.source

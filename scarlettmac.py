@@ -64,6 +64,10 @@ def parse_args(legacy=False):
         parser.add_argument("--render-scale", choices=("quality", "balanced"), help="Set internal resolution (default balanced).")
         parser.add_argument("--hud", choices=("graph", "compact", "off", "original"),
                             default=os.getenv("SCARLETT_HUD", "graph"), help="Choose the in-game stats panel.")
+        parser.add_argument("--controller", choices=("auto", "xbox", "ps5", "ps4", "ps3", "keyboard"), default="auto",
+                            help="Choose an input profile. PS profiles enable SDL in the dedicated Wine prefix if unset.")
+        parser.add_argument("--test-controller", action="store_true", help="Check XInput for 12 seconds without starting the game.")
+        parser.add_argument("--discord-id", metavar="APP_ID", help="Show Discord Rich Presence on interactive launches using a public Application ID.")
     parser.add_argument("--game", type=Path, help="Title executable on the Mac.")
     parser.add_argument("--wineprefix", type=Path, help="Dedicated initialized Wine prefix.")
     parser.add_argument("--bridge", type=Path, help="Output directory from metal-bridge.sh.")
@@ -87,6 +91,14 @@ def parse_args(legacy=False):
     parser.add_argument("--warning-grace", type=int, metavar="SECONDS", help="Seconds to let warning-level memory pressure recover (0 to 30).")
     parser.add_argument("--check", action="store_true", help="Check the configured files and host headroom without launching.")
     args = parser.parse_args()
+    if not legacy and args.discord_id is not None:
+        if not re.fullmatch(r"[1-9][0-9]{16,19}", args.discord_id) or int(args.discord_id) >= 2 ** 64:
+            parser.error("--discord-id needs the public numeric Discord Application ID.")
+        if args.test_controller or args.walk or args.benchmark or args.check or args.save_paths:
+            parser.error("--discord-id is only available during interactive play.")
+    if not legacy and args.test_controller and (args.controller == "keyboard" or args.walk or args.benchmark
+                                                or args.check or args.save_paths or args.seconds is not None):
+        parser.error("--test-controller requires a gamepad profile and cannot run with setup or replay options.")
     args.v016 = not legacy
     args.revision = UPSTREAM if legacy else V016
     if legacy:
@@ -239,6 +251,7 @@ def configure(args):
             mode = "original"
         env["SCARLETT_HUD"] = mode
         env["WINMAC_METAL_FPS_OVERLAY"] = "0" if mode == "off" else "1"
+        configure_controller(env, "keyboard" if args.walk or args.benchmark else args.controller)
     if args.lighter_textures:
         env["WINMAC_METAL_TEX_MIP_DROP"] = "1"
     if args.native_sampling:
@@ -257,6 +270,50 @@ def configure(args):
 
 def windows_path(path):
     return "Z:" + str(path).replace("/", chr(92))
+
+
+def configure_controller(env, mode):
+    env["SCARLETT_CONTROLLER"] = mode
+    env["WINMAC_HOST_PADS"] = "0" if mode == "keyboard" else "1"
+    if mode == "keyboard":
+        return
+    env.update(WINMAC_ONE_PAD="1", WINMAC_PAD_REARM="1", WINMAC_INPUT_LATCH="1")
+    env.setdefault("WINMAC_STICK_DEADZONE", "0.15")
+    env.setdefault("WINMAC_PAD_RUMBLE", "0")
+    if mode != "auto":
+        env["WINMAC_PROMPTS"] = "playstation" if mode.startswith("ps") else "xbox"
+    if mode == "ps3":
+        env["SDL_JOYSTICK_HIDAPI_PS3"] = "1"
+    if mode == "ps4":
+        env["SDL_JOYSTICK_HIDAPI_PS4_RUMBLE"] = "0"
+
+
+def wine_command(args, *command):
+    return [
+        "/usr/bin/sandbox-exec", "-D", f"TITLE_DIR={args.game.parent}", "-D", f"WINE_PREFIX={args.wineprefix}", "-p", SANDBOX,
+        "/usr/bin/arch", "-x86_64", str(args.wine), *command,
+    ]
+
+
+def prepare_controller(args, env):
+    if not env["SCARLETT_CONTROLLER"].startswith("ps"):
+        return
+    if not any((args.wine.parents[3] / folder / "libSDL2-2.0.0.dylib").is_file()
+               for folder in ("lib", "lib64", "lib/x86_64")):
+        raise ValueError("PlayStation profiles need a Wine build with SDL2. See the controller setup guide.")
+    key = r"HKLM\System\CurrentControlSet\Services\winebus"
+    def registry(*cmd):
+        return subprocess.run(wine_command(args, "reg", *cmd), env=env, cwd=args.wineprefix,
+                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              timeout=25, check=True, text=True, errors="replace").stdout
+    current = registry("query", key)
+    if re.search(r"(?im)^\s*DisableHidraw\s+", current):
+        if not re.search(r"(?im)^\s*DisableHidraw\s+REG_DWORD\s+0x0*1\s*$", current):
+            raise ValueError("Existing Wine DisableHidraw setting preserved. Use Auto or a dedicated SDL prefix.")
+        return
+    registry("add", key, "/v", "DisableHidraw", "/t", "REG_DWORD", "/d", "1")
+    print("Enabled SDL controller routing in this Wine prefix. Existing settings were preserved.", flush=True)
+    subprocess.run(["/usr/bin/arch", "-x86_64", str(args.wineserver), "-w"], env=env, timeout=20, check=True)
 
 
 class HostCapacity:
@@ -377,6 +434,18 @@ def replay_summary(run, start_seconds):
             f"{max(s[4] for s in samples[1:])} GPU errors")
 
 
+def start_presence(client_id, stream):
+    from scarlett_presence import Presence
+    marker = b"ScarlettMac: Grand Theft Auto VI window ready"
+    data = stream.read(1024 * 1024)
+    if marker in data:
+        presence = Presence(client_id, "Grand Theft Auto VI")
+        presence.start()
+        return presence
+    stream.seek(max(0, stream.tell() - len(marker) + 1))
+    return None
+
+
 def play(args, env, capacity, run):
     profile = run / "profile"
     if args.profile is None:
@@ -392,14 +461,11 @@ def play(args, env, capacity, run):
     renderer.symlink_to(args.renderer)
     if args.libunwind:
         (run / "libunwind.dll").symlink_to(args.libunwind)
-    command = [
-        "/usr/bin/sandbox-exec", "-D", f"TITLE_DIR={args.game.parent}", "-D", f"WINE_PREFIX={args.wineprefix}", "-p", SANDBOX,
-        "/usr/bin/arch", "-x86_64", str(args.wine), str(renderer),
-        "run", "--execute", windows_path(args.game), "--console", "series-s",
-    ]
+    command = wine_command(args, str(renderer), "run", "--execute", windows_path(args.game), "--console", "series-s")
     print(f"Logs and profile: {run}", flush=True)
     (run / "settings.txt").write_text(f"WINMAC_SOURCE={args.revision}\n" + "".join(
         f"{key}={env.get(key, '')}\n" for key in (
+            "SCARLETT_CONTROLLER", "WINMAC_ONE_PAD", "WINMAC_HOST_PADS", "WINMAC_PROMPTS",
             "SCARLETT_HUD", "WINMAC_OUTPUT", "WINMAC_FRAME_HZ", "WINMAC_FIDELITYFX_METALFX", "WINMAC_UPSCALER_MODE",
             "WINMAC_DRAW_SCALE", "WINMAC_CROWD_DENSITY", "WINMAC_TRAFFIC_DENSITY",
             "WINMAC_METAL_BUFFER_CACHE", "WINMAC_METAL_SHADOW_REFRESH", "WINMAC_METAL_BOUNDS",
@@ -410,6 +476,8 @@ def play(args, env, capacity, run):
         )
     ))
     stop, result = "Renderer exited", None
+    client_id = getattr(args, "discord_id", None)
+    presence = monitor = None
     bad_samples, warning_at = 0, None
     with (run / "game.log").open("wb") as log, (run / "memory.tsv").open("w", buffering=1) as report:
         report.write("seconds\tfree_pct\tpressure\trss_gib\tfootprint_gib\tstartup_gib\tstartup_available_gib\n")
@@ -440,12 +508,24 @@ def play(args, env, capacity, run):
                 if reason:
                     stop, result = f"Host guard: {reason}", 1
                     break
+                if client_id and presence is None:
+                    try:
+                        if monitor is None:
+                            monitor = (run / "game.log").open("rb")
+                        presence = start_presence(client_id, monitor)
+                    except (ImportError, OSError, RuntimeError):
+                        client_id = None
+                        print("Discord integration unavailable. Continuing without presence.", flush=True)
                 time.sleep(1)
         except KeyboardInterrupt:
             stop, result = "Stopped by request", 130
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             stop, result = f"Launcher error: {error}", 1
         finally:
+            if monitor is not None:
+                monitor.close()
+            if presence is not None:
+                presence.close()
             if job is not None:
                 terminate(job)
                 if job.poll() is not None:
@@ -477,10 +557,12 @@ def main(legacy=False):
     if args.cache and shutil.disk_usage(args.cache).free < GIB:
         raise ValueError("Less than 1 GiB free on the shader cache volume.")
     capacity = HostCapacity()
-    duration = "interactive, no timer" if args.seconds is None else f"benchmark, {args.seconds}s"
+    test_pad = args.v016 and args.test_controller
+    duration = "controller check" if test_pad else "interactive, no timer" if args.seconds is None else f"benchmark, {args.seconds}s"
     print(f"{NAME} ({duration})", flush=True)
     print(f"Output {env['WINMAC_OUTPUT']}, lighting {args.lighting}, cache {args.cache or 'per run'}", flush=True)
     if args.v016:
+        print(f"Input profile: {env['SCARLETT_CONTROLLER']}", flush=True)
         print(f"ScarlettMac HUD: {env['SCARLETT_HUD']}, render scale {env['WINMAC_UPSCALER_MODE']}", flush=True)
         if args.hud != env["SCARLETT_HUD"]:
             print("For the ScarlettMac panel, build and select the bridge from scripts/build-hud.sh.", flush=True)
@@ -508,6 +590,14 @@ def main(legacy=False):
         commands = subprocess.check_output(["/bin/ps", "-axo", "comm="], text=True, timeout=3)
         if re.search(r"winmac\.exe|victory[^/\n]*\.exe|gdk-run\.exe|wine64-preloader|larp\.exe|minixs\.exe|gta6rt$", commands, re.I | re.M):
             raise ValueError("Another compatibility runtime is running.")
+        if test_pad:
+            probe = args.bridge / "x86_64-windows/controller-check.exe"
+            if not probe.is_file():
+                raise ValueError("Rebuild the ScarlettMac bridge with scripts/build-hud.sh to test controllers.")
+            prepare_controller(args, env)
+            return subprocess.run(wine_command(args, str(probe)), env=env, cwd=args.wineprefix, timeout=35).returncode
+        if args.v016:
+            prepare_controller(args, env)
         reason = launch_guard(capacity.sample())
         if reason:
             raise ValueError(reason)

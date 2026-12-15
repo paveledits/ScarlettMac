@@ -50,6 +50,17 @@ struct Horizon: View {
 @MainActor final class Launcher: ObservableObject {
     @Published var walk = false
     @Published var hud = "graph"
+    @Published var controller = "auto" {
+        didSet {
+            if controller != oldValue, padResult != nil {
+                padResult = nil
+                status = ready ? "Ready to play" : "Check setup"
+                detail = "Input profile changed. Check the connection before playing."
+            }
+        }
+    }
+    @Published var padResult: Bool?
+    @Published var testing = false
     @Published var status = "Checking system"
     @Published var detail = ""
     @Published var ready = false
@@ -84,7 +95,7 @@ struct Horizon: View {
         task.terminate()
     }
 
-    func start(_ play: Bool = false, save: [String: String]? = nil) {
+    func start(_ play: Bool = false, save: [String: String]? = nil, test: Bool = false) {
         guard !busy else { return }
         guard save != nil || !paths.isEmpty else {
             status = "Setup required"
@@ -97,11 +108,14 @@ struct Horizon: View {
         let script = Bundle.main.url(forResource: "scarlettmac", withExtension: "py")!
         let python = FileManager.default.isExecutableFile(atPath: "/opt/homebrew/bin/python3") ? "/opt/homebrew/bin/python3" : "/usr/bin/python3"
         process.executableURL = URL(fileURLWithPath: python)
-        var args = play ? (walk ? ["--walk"] : []) : ["--check"]
+        var args = test ? ["--test-controller"] : play ? (walk ? ["--walk"] : []) : ["--check"]
+        if play && !walk, let id = UserDefaults.standard.string(forKey: "discordApplicationID"), !id.isEmpty {
+            args += ["--discord-id", id]
+        }
         if let save {
             args = ["--save-paths"] + save.keys.sorted().flatMap { ["--" + $0, save[$0]!] }
         }
-        process.arguments = ["-Bu", script.path] + args
+        process.arguments = ["-Bu", script.path, "--controller", controller] + args
         var env = ProcessInfo.processInfo.environment
         env["SCARLETT_HUD"] = hud
         env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -117,11 +131,13 @@ struct Horizon: View {
             return
         }
         task = process
+        padResult = nil
         busy = true
         playing = play
-        ready = false
-        status = play ? "Starting session" : "Checking system"
-        detail = "Allow access to your game drive if macOS asks."
+        testing = test
+        if !test { ready = false }
+        status = test ? "Checking controller" : play ? "Starting session" : "Checking system"
+        detail = test ? "Opening the controller input test..." : "Allow access to your game drive if macOS asks."
         Task {
             var last = ""
             var errorLine: String?
@@ -129,7 +145,9 @@ struct Horizon: View {
             do {
                 for try await line in pipe.fileHandleForReading.bytes.lines {
                     last = line
-                    if line.hasPrefix("Logs and profile: ") {
+                    if test && line.hasPrefix("Move a stick") {
+                        detail = line
+                    } else if line.hasPrefix("Logs and profile: ") {
                         runURL = URL(fileURLWithPath: String(line.dropFirst("Logs and profile: ".count)))
                         status = walk ? "Timed walk running" : "Game running"
                         detail = "Open Runs to view this session’s profile and logs."
@@ -144,8 +162,11 @@ struct Horizon: View {
             } catch { errorLine = error.localizedDescription }
             process.waitUntilExit()
             let success = process.terminationStatus == 0
-            ready = success || stopping
-            if play {
+            if !test { ready = success || stopping }
+            if test {
+                padResult = success
+                status = success ? "Controller connected" : process.terminationStatus == 2 ? "No controller detected" : "Controller check failed"
+            } else if play {
                 status = stopping ? "Session stopped" : success ? "Session finished" : "Session ended"
             } else {
                 status = success ? "Ready to play" : "Check setup"
@@ -158,6 +179,7 @@ struct Horizon: View {
                 }
             }
             busy = false
+            testing = false
             playing = false
             stopping = false
             task = nil
@@ -168,7 +190,13 @@ struct Horizon: View {
 struct Setup: View {
     @ObservedObject var app: Launcher
     @State var paths: [String: String]
+    @State private var discordID = UserDefaults.standard.string(forKey: "discordApplicationID") ?? ""
     @Environment(\.dismiss) var dismiss
+
+    private var validID: Bool {
+        discordID.isEmpty || ((17...20).contains(discordID.count) && discordID.first != "0"
+            && discordID.allSatisfy { $0.isASCII && $0.isNumber } && UInt64(discordID) != nil)
+    }
 
     func row(_ key: String, _ label: String) -> some View {
         HStack {
@@ -200,12 +228,30 @@ struct Setup: View {
             row("game", "Game executable")
             row("bridge", "Metal bridge")
             row("profile", "Profile (optional)")
+            Divider()
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Text("Discord Rich Presence").fontWeight(.semibold)
+                    Spacer()
+                    Link("Developer Portal", destination: URL(string: "https://discord.com/developers/applications")!)
+                }
+                TextField("Public Application ID (optional)", text: $discordID)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel("Discord Application ID")
+                Text(validID ? "Enter an ID to share the game title and elapsed time during interactive play. Clear the field to turn sharing off." : "Use the 17 to 20 digit Application ID from General Information. Never enter a token or secret.")
+                    .font(.callout).foregroundStyle(validID ? Color.secondary : Color.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Button("Setup guide") { NSWorkspace.shared.open([Bundle.main.url(forResource: "DIRECT-METAL", withExtension: "md")!], withApplicationAt: URL(fileURLWithPath: "/System/Applications/TextEdit.app"), configuration: .init()) }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Save and check") { dismiss(); app.start(save: paths) }
-                    .disabled(paths["source"] == nil || paths["game"] == nil)
+                Button("Save and check") {
+                    UserDefaults.standard.set(discordID, forKey: "discordApplicationID")
+                    dismiss()
+                    app.start(save: paths)
+                }
+                    .disabled(!validID || paths["source"] == nil || paths["game"] == nil)
                     .keyboardShortcut(.defaultAction)
             }
         }.padding(24).frame(width: 540)
@@ -215,6 +261,7 @@ struct Setup: View {
 struct Switcher<Value: Equatable>: View {
     @Binding var value: Value
     let choices: [(String, Value)]
+    var width: CGFloat = 247
     var body: some View {
         HStack(spacing: 2) {
             ForEach(choices.indices, id: \.self) { i in
@@ -227,13 +274,22 @@ struct Switcher<Value: Equatable>: View {
                         .contentShape(Rectangle())
                 }.accessibilityAddTraits(selected ? .isSelected : [])
             }
-        }.padding(3).frame(width: 247).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
+        }.padding(3).frame(width: width).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
     }
 }
 
 struct Home: View {
     @ObservedObject var app: Launcher
     private static let logo = NSImage(contentsOf: Bundle.main.url(forResource: "scarlettmac", withExtension: "png")!)!
+    private let profiles = [("Auto", "auto"), ("Xbox", "xbox"), ("PS5", "ps5"),
+                            ("PS4", "ps4"), ("PS3", "ps3"), ("Keys", "keyboard")]
+
+    private var hint: String {
+        if app.walk { return "Gamepads paused for the 4 min 47 sec walk. Use a Prologue profile." }
+        if app.controller == "ps3" { return "PS3 USB is experimental. Test or Play enables SDL in this prefix if unset." }
+        if app.controller.hasPrefix("ps") { return "Test or Play enables SDL in this Wine prefix if unset. Use Bluetooth or USB." }
+        return app.controller == "keyboard" ? "Keyboard controls only. No time limit." : "Connect your controller, then select Test. Keyboard controls stay available."
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -250,7 +306,7 @@ struct Home: View {
                 Spacer()
             }
             HStack(spacing: 8) {
-                Circle().fill(app.busy ? pink : app.ready ? Color(red: 0.40, green: 0.94, blue: 0.75) : peach).frame(width: 8, height: 8)
+                Circle().fill(app.busy ? pink : (app.padResult ?? app.ready) ? Color(red: 0.40, green: 0.94, blue: 0.75) : peach).frame(width: 8, height: 8)
                 Text(app.status).font(.system(size: 15, weight: .semibold))
                 Spacer()
                 Button { app.start() } label: { Label("Check", systemImage: "arrow.clockwise") }
@@ -261,7 +317,7 @@ struct Home: View {
                 .frame(height: 36, alignment: .topLeading).padding(.top, 5).help(app.detail).textSelection(.enabled)
             Divider()
             HStack {
-                Label("Session", systemImage: "gamecontroller")
+                Label("Session", systemImage: "play.rectangle")
                 Spacer()
                 Switcher(value: $app.walk, choices: [("Interactive", false), ("Timed walk", true)]).disabled(app.busy)
             }.padding(.top, 17)
@@ -270,7 +326,18 @@ struct Home: View {
                 Spacer()
                 Switcher(value: $app.hud, choices: [("Graph", "graph"), ("Compact", "compact"), ("Off", "off")]).disabled(app.busy)
             }.padding(.vertical, 14)
-            Text(app.walk ? "Automated input for 4 min 47 sec. Use a Prologue profile." : "Manual controls. No time limit.")
+            HStack {
+                Label("Controller", systemImage: "gamecontroller")
+                Spacer()
+                HStack(spacing: 8) {
+                    Switcher(value: $app.controller, choices: profiles, width: 314)
+                    Button { app.start(test: true) } label: {
+                        Text("Test").frame(width: 62, height: 30)
+                            .background(peach.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+                    }.foregroundStyle(peach).disabled(app.controller == "keyboard" || app.paths.isEmpty)
+                }.font(.system(size: 12, weight: .semibold, design: .monospaced))
+            }.disabled(app.busy || app.walk).opacity(app.walk ? 0.5 : 1).padding(.bottom, 13)
+            Text(hint)
                 .font(.system(size: 12)).foregroundStyle(muted).frame(maxWidth: .infinity, alignment: .leading)
             Spacer()
             HStack(spacing: 19) {
@@ -283,7 +350,7 @@ struct Home: View {
                     else if app.ready { app.start(true) }
                     else { app.start() }
                 } label: {
-                    Label(app.playing ? (app.stopping ? "Stopping" : "Stop session") : app.busy ? "Checking" : app.paths.isEmpty ? "Set up" : !app.ready ? "Run checks" : app.walk ? "Start walk" : "Play game",
+                    Label(app.playing ? (app.stopping ? "Stopping" : "Stop session") : app.testing ? "Testing" : app.busy ? "Checking" : app.paths.isEmpty ? "Set up" : !app.ready ? "Run checks" : app.walk ? "Start walk" : "Play game",
                           systemImage: app.playing ? "stop.fill" : app.ready ? "play.fill" : "arrow.right")
                         .font(.system(size: 15, weight: .bold)).foregroundStyle(navy)
                         .frame(width: 174, height: 44).background(sunset, in: RoundedRectangle(cornerRadius: 8))
@@ -292,7 +359,7 @@ struct Home: View {
             }
         }
         .buttonStyle(.plain).font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
-        .padding(30).padding(.top, 7).frame(width: 584, height: 424)
+        .padding(30).padding(.top, 7).frame(width: 584, height: 468)
         .background(alignment: .topTrailing) { Horizon().frame(width: 333, height: 149) }
         .background(navy).preferredColorScheme(.dark)
         .sheet(isPresented: $app.setup) { Setup(app: app, paths: app.paths) }
@@ -310,7 +377,11 @@ struct Home: View {
         withExtendedLifetime(delegate) { app.run() }
     }
     func applicationDidFinishLaunching(_ note: Notification) {
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 584, height: 424), styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false)
+        if let url = Bundle.main.url(forResource: "ScarlettMac", withExtension: "icns"),
+           let icon = NSImage(contentsOf: url) {
+            NSApp.applicationIconImage = icon
+        }
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 584, height: 468), styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.title = "ScarlettMac"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
@@ -327,6 +398,13 @@ struct Home: View {
         menu.addItem(withTitle: "Quit ScarlettMac", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         bar.addItem(NSMenuItem())
         bar.items[0].submenu = menu
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        bar.addItem(NSMenuItem())
+        bar.items[1].submenu = edit
         NSApp.mainMenu = bar
         window.center()
         if CommandLine.arguments.contains("--no-preflight") {

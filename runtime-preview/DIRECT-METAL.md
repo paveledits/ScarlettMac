@@ -1,3 +1,5 @@
+> **Bring your own game files.** I don’t condone piracy. I share ScarlettMac to document progress in the emulation community. To test it, use your own legally obtained game files. This project provides no game executable, game data, saves, decryption keys or links to download games.
+
 # ScarlettMac Direct Metal Preview
 
 ScarlettMac Direct Metal Preview integrates the WinMac Metal renderer with a launcher for Apple Silicon. Run it with your own compatible Xbox Series executable and its original data folder. [December 10 baseline](../docs/measurements/2026-12-10-direct-metal-preview.md) · [Source notices](SOURCE-NOTICES.md#direct-metal-preview)
@@ -36,6 +38,25 @@ From this repository run `./script/build_and_run.sh`. The script compiles and op
 
 The app shares its path settings with the command line. In **Setup**, choose the runtime checkout, game executable and optional profile. Leave the bridge unset for automatic selection. If macOS asks, allow access to the volume holding these files. Choose **Interactive** for manual play or **Timed walk** for the scripted test. **Runs** opens the session folder. Use **Stop session** before quitting during play.
 
+### Game window icon
+
+The updated bridge titles the game window **Grand Theft Auto VI | ScarlettMac**. It requests **Grand Theft Auto VI** for that process in the Dock. This uses an optional, undocumented macOS LaunchServices call. If it is unavailable, the Dock may still say Wine. Other Wine sessions and the ScarlettMac launcher keep their own names.
+
+To give the game its own Dock and title bar icon, save a square PNG locally and start a new session. The launcher and the in-game panel keep the ScarlettMac logo. The bridge fits the image inside the tile without stretching it. Move the PNG out of the settings folder to restore the default icon.
+
+```sh
+mkdir -p "$HOME/Library/Application Support/ScarlettMac"
+cp -i "/path/to/your/icon.png" "$HOME/Library/Application Support/ScarlettMac/game-icon.png"
+```
+
+### Discord Rich Presence
+
+1. Open [Discord Developer Portal](https://discord.com/developers/applications). Select your application or create one, then copy its public **Application ID** from **General Information**. The application name can appear on your profile. Never enter a client secret or bot token.
+2. Open the Discord desktop app on your Mac. Enable activity sharing for the audience you want.
+3. In ScarlettMac, choose **Setup > Discord Rich Presence**. Enter the ID and click **Save and check**. Choose **Interactive > Play game**. Clear the field and save to turn it off. Terminal runs use `--discord-id` for one session only.
+
+Sharing starts when the updated bridge identifies the Grand Theft Auto VI window. The launcher sends the title, `ScarlettMac | Direct Metal` and a start time through [Discord's local RPC connection](https://docs.discord.com/developers/topics/rpc). It sends no screenshots, files, file paths or saves. It requests removal when play ends. [Discord controls the profile display](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence). Setup checks, controller tests, timed walks and scripted benchmarks do not share activity. If Discord is closed, you can keep playing.
+
 ### Save your paths
 
 From the ScarlettMac repository root, replace the example executable path. Add `--profile "/path/to/your/profile"` to start each run from a copy of an existing profile. Without one, each run starts with a fresh profile.
@@ -50,6 +71,30 @@ This checks the local installation and saves paths in `~/Library/Application Sup
 
 The default paths use `target/scarlettmac-metal` if built, otherwise `target/metal`, plus `target/wine-cx`, `target/wineprefix-play` and the release renderer in `target/x86_64-pc-windows-gnullvm/release`. Custom builds can pass `--bridge`, `--wine`, `--wineprefix`, `--msc` and `--renderer`. For LLVM-MinGW builds that import `libunwind.dll`, place it beside the renderer or specify `--libunwind`. The measured run used a custom LLVM-MinGW build and CrossOver Wine. The upstream build procedure uses its own Wine installation.
 
+| Path option | What to select |
+| --- | --- |
+| `--source` | Pinned runtime checkout |
+| `--game` | Your game executable |
+| `--profile` | Starting profile to copy for each session |
+| `--runs` | Folder for logs and session profiles |
+| `--cache` | Existing shader cache directory |
+| `--bridge` | Directory containing both Metal bridge builds |
+| `--wine` | Wine loader in `lib/wine/x86_64-unix` |
+| `--wineprefix` | Dedicated initialized Wine prefix |
+| `--renderer` | Compiled renderer executable |
+| `--libunwind` | Matching `libunwind.dll`, if required |
+| `--msc` | Apple’s x86-64 `libmetalirconverter.dylib` |
+
+### Controller setup
+
+Build the latest bridge even if you already use the overlay. It includes the XInput test program. Connect the controller to macOS, choose **Interactive**, select your **Controller** profile and click **Test**. A button press, stick movement or trigger squeeze above the dead zone should end the check immediately. You can also run `python3 scarlettmac.py --controller ps5 --test-controller` after saving your paths. Replace `ps5` with `auto`, `ps4`, `ps3` or `xbox`. The test needs the configured runtime but starts no game. Exit 0 means connected, including idle. Exit 2 from the probe means no controller or a disconnect.
+
+**Auto** uses your existing Wine settings. Physical pads and the keyboard feed one player. **Keys** ignores physical controllers. Timed walks and benchmarks ignore physical pads to keep scripted inputs repeatable. The Xbox and PlayStation profiles also request matching prompts on supported game builds. Connect a compatible controller using the [PlayStation](https://support.apple.com/en-us/111100) or [Xbox](https://support.apple.com/en-us/111101) instructions. PS3 is an experimental SDL2 profile for USB, outside Apple's published list. It depends on the Mac and the SDL driver recognizing your device.
+
+**Use a dedicated Wine prefix.** The first Test or Play with a PS profile enables SDL2 routing for that prefix by setting the Wine bus DWORD `DisableHidraw` to `1` only if absent. This affects all devices in that prefix and persists after quitting. An existing conflicting setting is preserved and stops the PS profile. Auto and Xbox leave the prefix setting alone. To undo a setting ScarlettMac added, close the session and remove only that value under `HKEY_LOCAL_MACHINE\System\CurrentControlSet\Services\winebus` in the dedicated prefix using Wine's Registry Editor. [Runtime controller details](https://github.com/sahib453/WinMac/blob/781f76d0846a614112e3ac1c46ef5de3cf1ca09b/docs/macos.md#game-controllers)
+
+If Test reports no controller, check the connection in macOS, close the Wine session and try again. If the probe is missing, rebuild the bridge and select `target/scarlettmac-metal` in Setup. If the controller connects but reads at rest, try pressing a face button during the next check. An input at the probe confirms XInput received it. Verify movement in the game separately.
+
 ### Play or repeat the walk
 
 | Command | What happens |
@@ -61,6 +106,19 @@ The default paths use `target/scarlettmac-metal` if built, otherwise `target/met
 | `python3 scarlettmac.py --hud off` | Hide the panel for a clean recording. The title bar still identifies ScarlettMac. |
 | `python3 scarlettmac.py --hud original` | Use the original counter. Older bridges use this for Graph and Compact as well. |
 | `python3 scarlettmac.py --walk` | Run the 287-second Prologue test, including startup, using the selected profile. |
+| `python3 scarlettmac.py --benchmark` | Run the 380-second camera and movement sequence. |
+| `python3 scarlettmac.py --seconds 60` | Limit a session to 60 seconds including startup. |
+| `python3 scarlettmac.py --controller xbox` | Combine the keyboard and gamepads with Xbox prompts. |
+| `python3 scarlettmac.py --controller ps4 --test-controller` | Check a PS4 controller without launching the game. |
+| `python3 scarlettmac.py --discord-id APP_ID` | Replace APP_ID with the public numeric Discord Application ID to share this session. |
+| `python3 scarlettmac.py --resolution 936p` | Choose 1664 × 936 output. The default is 720p. |
+| `python3 scarlettmac.py --frame-hz 40` | Set the renderer clock to 30, 40 or 60 Hz. This does not guarantee the same FPS. |
+| `python3 scarlettmac.py --render-scale quality` | Choose quality instead of the default balanced render scale. |
+| `python3 scarlettmac.py --upscaler spatial` | Switch from temporal to spatial MetalFX. |
+| `python3 scarlettmac.py --lighter-textures` | Skip one fine mip level. The current default already skips two, so this can use more memory. |
+| `python3 scarlettmac.py --native-sampling` | Test native sampling. The first use rebuilds the shader cache. |
+| `python3 scarlettmac.py --lighting compute` | Try experimental compute lighting. |
+| `python3 scarlettmac.py --warning-grace 10` | Set the warning recovery time in seconds from 0 to 30. The default is 10. |
 | `python3 scarlettmac.py --help` | Show options for output, timing, profiles, caches and runtime locations. |
 
 The [panel](../README.md#live-performance-panel) updates five times a second when frames arrive. It samples up to half a second for the live FPS and uses individual frame intervals from the last eight seconds for P95 and MAX. The line caps at 60 FPS and the bars at 100 ms. Numeric readouts continue beyond the graph scales. Gaps in the line indicate missing samples. MTL reports the device’s allocated size in GiB.
