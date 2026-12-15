@@ -14,6 +14,7 @@ trap 'rm -rf "$tmp"' EXIT
 git -C "$src" archive "$pin" tools/macos/metal-bridge.sh tools/metal/frame-replay tools/metal/bridge | tar -xf - -C "$tmp"
 patch -s -d "$tmp" -p1 < "$root/runtime-preview/hud/bridge.patch"
 cp "$root/runtime-preview/hud/ScarlettHUD.h" "$tmp/tools/metal/bridge/"
+/usr/bin/xxd -i < "$root/assets/brand/scarlettmac.png" > "$tmp/tools/metal/bridge/ScarlettLogo.inc"
 export SDKROOT=$(xcrun --sdk macosx --show-sdk-path)
 sh "$tmp/tools/macos/metal-bridge.sh" "$tmp/out" "$cc"
 mkdir -p "$out"

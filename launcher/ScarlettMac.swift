@@ -1,26 +1,12 @@
 import SwiftUI
 import AppKit
 
-private let navy = Color(red: 0.044, green: 0.061, blue: 0.105)
-private let coral = Color(red: 1, green: 0.43, blue: 0.33)
-private let pink = Color(red: 1, green: 0.22, blue: 0.47)
-private let mint = Color(red: 0.39, green: 0.94, blue: 0.79)
-private let muted = Color(red: 0.65, green: 0.70, blue: 0.80)
-private let sunset = LinearGradient(colors: [coral, pink], startPoint: .topLeading, endPoint: .bottomTrailing)
-
-struct Slashes: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        for x in [0.0, 0.38] {
-            p.move(to: CGPoint(x: x * rect.width, y: rect.height))
-            p.addLine(to: CGPoint(x: (x + 0.34) * rect.width, y: 0))
-            p.addLine(to: CGPoint(x: (x + 0.62) * rect.width, y: 0))
-            p.addLine(to: CGPoint(x: (x + 0.28) * rect.width, y: rect.height))
-            p.closeSubpath()
-        }
-        return p
-    }
-}
+private let navy = Color(red: 0.035, green: 0.034, blue: 0.061)
+private let peach = Color(red: 1, green: 0.69, blue: 0.45)
+private let pink = Color(red: 1, green: 0.18, blue: 0.53)
+private let violet = Color(red: 0.67, green: 0.34, blue: 1)
+private let muted = Color(red: 0.70, green: 0.69, blue: 0.77)
+private let sunset = LinearGradient(colors: [peach, Color(red: 1, green: 0.43, blue: 0.41), pink], startPoint: .topLeading, endPoint: .bottomTrailing)
 
 struct Horizon: View {
     var body: some View {
@@ -34,7 +20,7 @@ struct Horizon: View {
                 for i in 0...12 {
                     let y = i == 0 ? sun.minY : sun.minY + 45 + CGFloat(i - 1) * 7
                     layer.fill(Path(CGRect(x: sun.minX, y: y, width: sun.width, height: i == 0 ? 43 : 6 - CGFloat(i) * 0.32)),
-                               with: .linearGradient(Gradient(colors: [Color.orange, coral, pink]), startPoint: CGPoint(x: 0, y: sun.minY), endPoint: CGPoint(x: 0, y: sun.maxY)))
+                               with: .linearGradient(Gradient(colors: [peach, Color(red: 1, green: 0.45, blue: 0.35), pink]), startPoint: CGPoint(x: 0, y: sun.minY), endPoint: CGPoint(x: 0, y: sun.maxY)))
                 }
             }
             for i in 0...25 {
@@ -52,7 +38,7 @@ struct Horizon: View {
                     land.addLine(to: CGPoint(x: 0, y: size.height))
                     ctx.fill(land, with: .color(navy))
                 }
-                ctx.stroke(line, with: .linearGradient(Gradient(colors: [.clear, pink.opacity(0.65), mint.opacity(0.65)]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)), lineWidth: 0.85)
+                ctx.stroke(line, with: .linearGradient(Gradient(colors: [.clear, pink.opacity(0.65), violet.opacity(0.85)]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)), lineWidth: 0.85)
             }
         }
         .mask(LinearGradient(colors: [.clear, .white, .white], startPoint: .leading, endPoint: .trailing))
@@ -234,38 +220,42 @@ struct Switcher<Value: Equatable>: View {
             ForEach(choices.indices, id: \.self) { i in
                 let selected = value == choices[i].1
                 Button { value = choices[i].1 } label: {
-                    Text(choices[i].0).font(.system(size: 13, weight: selected ? .semibold : .medium))
-                        .foregroundStyle(selected ? mint : muted)
+                    Text(choices[i].0).font(.system(size: 12, weight: selected ? .bold : .medium, design: .monospaced))
+                        .foregroundStyle(selected ? peach : muted)
                         .frame(maxWidth: .infinity, minHeight: 24)
-                        .background(selected ? mint.opacity(0.13) : .clear, in: RoundedRectangle(cornerRadius: 6))
+                        .background(selected ? peach.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 4))
                         .contentShape(Rectangle())
                 }.accessibilityAddTraits(selected ? .isSelected : [])
             }
-        }.padding(3).frame(width: 247).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+        }.padding(3).frame(width: 247).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
     }
 }
 
 struct Home: View {
     @ObservedObject var app: Launcher
+    private static let logo = NSImage(contentsOf: Bundle.main.url(forResource: "scarlettmac", withExtension: "png")!)!
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Slashes().fill(sunset).frame(width: 36, height: 32)
-                Text("ScarlettMac").font(.system(size: 32, weight: .bold, design: .rounded)).tracking(-1)
+            HStack(spacing: 14) {
+                Image(nsImage: Self.logo)
+                    .resizable().interpolation(.high).scaledToFit().frame(width: 84, height: 84)
+                    .clipShape(RoundedRectangle(cornerRadius: 16)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("ScarlettMac").font(.system(size: 32, weight: .heavy)).tracking(-1.2)
+                    Text("DIRECT METAL  /  SERIES S  /  720P")
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .tracking(0.65).foregroundStyle(peach)
+                }
                 Spacer()
             }
-            HStack {
-                Text("DIRECT METAL   /   SERIES S   /   720P").font(.system(size: 11, weight: .semibold, design: .monospaced)).tracking(1).foregroundStyle(muted)
-                Spacer()
-            }.padding(.top, 8)
             HStack(spacing: 8) {
-                Circle().fill(app.busy ? coral : app.ready ? mint : .orange).frame(width: 8, height: 8)
+                Circle().fill(app.busy ? pink : app.ready ? Color(red: 0.40, green: 0.94, blue: 0.75) : peach).frame(width: 8, height: 8)
                 Text(app.status).font(.system(size: 15, weight: .semibold))
                 Spacer()
                 Button { app.start() } label: { Label("Check", systemImage: "arrow.clockwise") }
                     .disabled(app.busy).keyboardShortcut("r")
-            }.padding(.top, 41)
+            }.padding(.top, 26)
             Text(app.detail).font(.system(size: 12)).foregroundStyle(muted)
                 .frame(maxWidth: .infinity, alignment: .leading).lineLimit(2).truncationMode(.middle)
                 .frame(height: 36, alignment: .topLeading).padding(.top, 5).help(app.detail).textSelection(.enabled)
@@ -295,14 +285,14 @@ struct Home: View {
                 } label: {
                     Label(app.playing ? (app.stopping ? "Stopping" : "Stop session") : app.busy ? "Checking" : app.paths.isEmpty ? "Set up" : !app.ready ? "Run checks" : app.walk ? "Start walk" : "Play game",
                           systemImage: app.playing ? "stop.fill" : app.ready ? "play.fill" : "arrow.right")
-                        .font(.system(size: 15, weight: .bold, design: .rounded)).foregroundStyle(.white)
-                        .frame(width: 174, height: 44).background(sunset, in: RoundedRectangle(cornerRadius: 12))
+                        .font(.system(size: 15, weight: .bold)).foregroundStyle(navy)
+                        .frame(width: 174, height: 44).background(sunset, in: RoundedRectangle(cornerRadius: 8))
                         .contentShape(Rectangle())
                 }.keyboardShortcut(.defaultAction).disabled(app.stopping || (app.busy && !app.playing))
             }
         }
         .buttonStyle(.plain).font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
-        .padding(30).padding(.top, 19).frame(width: 584, height: 424)
+        .padding(30).padding(.top, 7).frame(width: 584, height: 424)
         .background(alignment: .topTrailing) { Horizon().frame(width: 333, height: 149) }
         .background(navy).preferredColorScheme(.dark)
         .sheet(isPresented: $app.setup) { Setup(app: app, paths: app.paths) }

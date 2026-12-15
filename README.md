@@ -1,4 +1,4 @@
-<h1 align="center">ScarlettMac</h1>
+<h1 align="center"><img src="assets/brand/scarlettmac.png" alt="ScarlettMac" width="116"></h1>
 
 <p align="center"><strong>Xbox Series X|S on Apple Silicon</strong></p>
 
@@ -12,9 +12,9 @@
 
 <a name="latest-captures"></a><a name="scarlettmac-direct-metal-preview"></a>
 
-[![ScarlettMac running the GTA VI Prologue with a live FPS trace and frame-time bars in the top right](assets/captures/scarlettmac-hud-turn.jpg)](assets/captures/scarlettmac-hud-turn.jpg)
+[![ScarlettMac with the palm logo and live timing graphs as Lucia turns at the window in the GTA VI Prologue](assets/captures/scarlettmac-palm-prologue.jpg)](assets/captures/scarlettmac-palm-prologue.jpg)
 
-<p align="center"><sub>GTA VI Prologue · Apple M3 Max · 720p · December 15, 2026 · Live counter at the instant of capture</sub></p>
+<p align="center"><sub>GTA VI Prologue · Apple M3 Max · 720p · December 15, 2026</sub></p>
 
 ScarlettMac is our experimental launcher and performance toolkit for Xbox Series X|S games on Apple Silicon. Pick a profile, check your Mac and start a session from the Dock. The game window shows how the frame rate changes as you move. Every run gets its own copy of your starting profile.
 
@@ -31,7 +31,7 @@ git clone https://github.com/paveledits/ScarlettMac.git
 cd ScarlettMac
 ```
 
-**2. [Build the runtime and ScarlettMac bridge](runtime-preview/DIRECT-METAL.md#build-the-runtime-once).** Allow about an hour for the first build. Already have the December 15 runtime? [Add the new window and graph](runtime-preview/DIRECT-METAL.md#add-the-scarlettmac-window-and-graph-to-an-existing-build) without rebuilding the renderer.
+**2. [Build the runtime and ScarlettMac bridge](runtime-preview/DIRECT-METAL.md#build-the-runtime-once).** Allow about an hour for the first build. Already have the December 15 runtime? [Rebuild the bridge for the new graph](runtime-preview/DIRECT-METAL.md#add-the-scarlettmac-window-and-graph-to-an-existing-build) without rebuilding the renderer.
 
 **3. Build and open the Mac app.**
 
@@ -39,7 +39,7 @@ cd ScarlettMac
 ./script/build_and_run.sh
 ```
 
-<p align="center"><a href="assets/captures/scarlettmac-launcher.png"><img src="assets/captures/scarlettmac-launcher.png" width="584" alt="ScarlettMac launcher with Interactive mode and the Graph overlay selected"></a></p>
+<p align="center"><a href="assets/captures/scarlettmac-launcher.png"><img src="assets/captures/scarlettmac-launcher.png" width="584" alt="ScarlettMac launcher with the original palm logo, Interactive mode and the Graph overlay selected"></a></p>
 
 In **Setup**, select the runtime source folder, game executable and an existing profile to resume the Prologue. Without a profile you start fresh. Click **Save and check**, choose **Interactive**, then **Play game**. Allow access to your external drive if macOS asks. Copy `.build/ScarlettMac.app` to Applications to open it from the Dock next time.
 
@@ -67,24 +67,31 @@ Click the game window to give it keyboard focus. You can play without a timer.
 
 ## Live performance panel
 
-**Graph** shows the last eight seconds. The mint line tracks FPS against a dashed 30 FPS reference. Each bar below it shows the slowest frame in a 200 ms interval. Orange marks at least 50 ms and pink marks at least 100 ms. **Peak** keeps the longest frame visible even after the rate recovers.
+**Graph** shows eight seconds of frame pacing. The gold line follows FPS. The bars show the longest frame in each 200 ms interval. At 30 FPS, each frame has 33.3 ms to finish. Use the dashed lines to see when the game falls behind. A coral bar marks 50 ms or more and a pink bar marks 100 ms or more.
 
-In the [opening screenshot](assets/captures/scarlettmac-hud-turn.jpg), the live reading has recovered to **42.9 FPS** while **Peak** still shows a **133 ms** pause. The bottom row also shows CPU use across the Mac and the game process’s memory footprint. A progress bar appears while pipelines compile.
+| Readout | What to look for |
+| --- | --- |
+| **P95 ms** | 95% of recent frames took this long or less. If P95 stays above 33.3 ms, the game frequently misses the 30 FPS target. |
+| **MAX ms** | The single longest frame in the same window. A high MAX with a low P95 points to an isolated hitch. |
+| **CPU %** | Activity across all CPU cores on the Mac. |
+| **RAM GiB** and **MTL GiB** | The game process’s physical footprint and Metal’s allocated memory. They can overlap on Apple Silicon, so don’t add them together. |
 
-For video, record the game window with **Graph** to show pacing, **Compact** for just FPS and milliseconds, or **Off** for an unobstructed shot. In Terminal, use `--hud graph`, `--hud compact` or `--hud off`.
+In the [window shot](assets/captures/scarlettmac-palm-window.jpg), the counter is back at **30.1 FPS**, but the graph still shows a **104 ms** frame. The 95th percentile was **55.9 ms**. The graph lets you spot that hitch even after the frame rate recovers.
+
+The header shows live FPS, frame time and the configured output size. A progress bar appears while pipelines compile. Select **Compact** for a single line with the original ScarlettMac logo, FPS and frame time. Choose **Off** for a clean recording. In Terminal, use `--hud graph`, `--hud compact` or `--hud off`.
 
 ## Prologue gameplay
 
-These are unedited captures of the game window during a scripted walk. The movement prompts stay visible on the left as the camera turns. Select a frame for the full-size capture.
+We used the in-game Skip prompt to reach the prison room early, then sent movement and camera inputs. Select either unedited capture to see the overlay at full size.
 
 <table>
 <tr>
-<td width="50%"><a href="assets/captures/scarlettmac-hud-window.jpg"><img src="assets/captures/scarlettmac-hud-window.jpg" alt="Movement and camera prompts beside the sunlit prison window"></a><br><strong>150 s</strong> · Movement prompt</td>
-<td width="50%"><a href="assets/captures/scarlettmac-hud-cell.jpg"><img src="assets/captures/scarlettmac-hud-cell.jpg" alt="Camera looking past the bunks toward the cell door with the interaction tip visible"></a><br><strong>182 s</strong> · Looking toward the door</td>
+<td width="50%"><a href="assets/captures/scarlettmac-palm-turn.jpg"><img src="assets/captures/scarlettmac-palm-turn.jpg" alt="Lucia turning toward her cellmate and the door"></a><br><strong>92 s</strong> · Turning toward the door</td>
+<td width="50%"><a href="assets/captures/scarlettmac-palm-window.jpg"><img src="assets/captures/scarlettmac-palm-window.jpg" alt="Lucia at the cell window with a 104 ms frame highlighted"></a><br><strong>96 s</strong> · Back at the window</td>
 </tr>
 </table>
 
-The [new panel test](docs/measurements/2026-12-15-scarlettmac-hud.md) recorded **31.67 FPS** across 30.12 seconds in the room before a memory warning stopped that attempt. Only two of six intervals reached 30 FPS. The longer walks below used the earlier counter.
+The [new panel test](docs/measurements/2026-12-15-scarlettmac-hud.md#scarlettmac-technical-overlay) measured **25.63 FPS over 15.06 seconds** before a memory warning stopped the session. The completed walks below used an earlier counter.
 
 [Earlier walk into the corridor](assets/captures/scarlettmac-dec15-corridor.jpg) · [Guard objective](assets/captures/scarlettmac-prologue-objective.jpg) · [At the gate](assets/captures/scarlettmac-prologue-gate.jpg)
 

@@ -28,7 +28,7 @@ Keep the Git checkout. ScarlettMac checks its revision and reads the defaults fr
 
 With the game closed, run `./scripts/build-hud.sh "$HOME/Developer/WinMac-v016"` from this repository. Substitute your pinned source directory. The script uses Homebrew's `/opt/homebrew/bin/x86_64-w64-mingw32-gcc`. For LLVM-MinGW set `SCARLETT_WINDOWS_CC` to the absolute path of `x86_64-w64-mingw32-clang` first.
 
-The script applies the [window patch](hud/bridge.patch) and [panel](hud/ScarlettHUD.h) to a temporary copy. The result goes in `target/scarlettmac-metal`. Your checkout and original `target/metal` bridge stay intact. New setups prefer the ScarlettMac bridge. If you saved paths earlier, choose the new directory under **Setup > Metal bridge** and click **Save and check**. You can also pass `--bridge "$HOME/Developer/WinMac-v016/target/scarlettmac-metal"` to try it for one session. A saved bridge path takes precedence over automatic selection.
+Run the bridge build again after a panel update, even if you already have the earlier graph. The bridge embeds the [ScarlettMac logo](../assets/brand/scarlettmac.png) and needs no image files at launch. The script applies the [window patch](hud/bridge.patch) and [panel](hud/ScarlettHUD.h) to a temporary copy. The result goes in `target/scarlettmac-metal`. Your checkout and original `target/metal` bridge stay intact. New setups prefer the ScarlettMac bridge. If you saved paths earlier, choose the new directory under **Setup > Metal bridge** and click **Save and check**. You can also pass `--bridge "$HOME/Developer/WinMac-v016/target/scarlettmac-metal"` to try it for one session. A saved bridge path takes precedence over automatic selection.
 
 ### Build the Mac app
 
@@ -62,6 +62,8 @@ The default paths use `target/scarlettmac-metal` if built, otherwise `target/met
 | `python3 scarlettmac.py --hud original` | Use the original counter. Older bridges use this for Graph and Compact as well. |
 | `python3 scarlettmac.py --walk` | Run the 287-second Prologue test, including startup, using the selected profile. |
 | `python3 scarlettmac.py --help` | Show options for output, timing, profiles, caches and runtime locations. |
+
+The [panel](../README.md#live-performance-panel) updates five times a second when frames arrive. It samples up to half a second for the live FPS and uses individual frame intervals from the last eight seconds for P95 and MAX. The line caps at 60 FPS and the bars at 100 ms. Numeric readouts continue beyond the graph scales. Gaps in the line indicate missing samples. MTL reports the device’s allocated size in GiB.
 
 The Series S preset uses Balanced temporal MetalFX with 720p output, a 60 Hz clock and frame generation off. It omits two fine texture levels where supported, stores shader containers on disk and retains up to 128 MiB of mip data. The governor starts evicting unused resources at 5.625 GiB, one sixteenth below its 6 GiB budget. Total process memory can exceed that budget.
 

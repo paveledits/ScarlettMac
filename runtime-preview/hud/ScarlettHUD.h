@@ -1,9 +1,11 @@
 #import <AppKit/AppKit.h>
+#include <stdatomic.h>
+#include <stdint.h>
+#include <math.h>
 
-enum { SMGraph, SMCompact, SMOff, SMOriginal, SMBins = 40 };
-
+enum { SMGraph, SMCompact, SMOff, SMOriginal, SMBins = 40, SMWindow = 2048 };
 typedef struct {
-    double fps, ms, cpu, ram, peak;
+    double fps, ms, cpu, ram, metal, peak, p95;
     double rates[SMBins], stalls[SMBins];
     unsigned long long left;
     float fraction;
@@ -21,81 +23,102 @@ static int smStyle(void) {
     return style;
 }
 
+static NSImage *smLogo(void) {
+    static const unsigned char mark[] = {
+#include "ScarlettLogo.inc"
+    };
+    static NSImage *logo;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        logo = [[NSImage alloc] initWithData:[NSData dataWithBytesNoCopy:(void *)mark length:sizeof(mark) freeWhenDone:NO]];
+    });
+    return logo;
+}
+
 static NSColor *smColor(unsigned rgb, double a) {
     return [NSColor colorWithSRGBRed:(rgb >> 16) / 255.0 green:((rgb >> 8) & 255) / 255.0
                                blue:(rgb & 255) / 255.0 alpha:a];
 }
 
-static CGFloat smLabel(NSString *text, CGFloat x, CGFloat y, CGFloat size, CGFloat weight, NSColor *ink, BOOL numeric) {
-    NSFont *font = numeric ? [NSFont monospacedDigitSystemFontOfSize:size weight:weight] :
-                             [NSFont systemFontOfSize:size weight:weight];
-    NSDictionary *style = @{ NSFontAttributeName:font, NSForegroundColorAttributeName:ink };
-    [text drawAtPoint:NSMakePoint(x,y) withAttributes:style];
-    return [text sizeWithAttributes:style].width;
-}
-
-static void smStripe(CGFloat x, CGFloat y, NSColor *ink) {
-    NSBezierPath *b = [NSBezierPath bezierPath];
-    [b moveToPoint:NSMakePoint(x+5,y)];
-    [b relativeLineToPoint:NSMakePoint(6,0)];
-    [b relativeLineToPoint:NSMakePoint(-5,14)];
-    [b relativeLineToPoint:NSMakePoint(-6,0)];
-    [b closePath];
+static void smRect(CGFloat x, CGFloat y, CGFloat w, CGFloat h, NSColor *ink) {
     [ink setFill];
-    [b fill];
+    NSRectFillUsingOperation(NSMakeRect(x,y,w,h),NSCompositingOperationSourceOver);
 }
 
-static void smPlot(SMReading r, CGFloat x, CGFloat y, CGFloat width) {
-    CGFloat step = width / (SMBins-1);
-    NSColor *mint = smColor(0x67f5d3, 1);
-    NSBezierPath *target = [NSBezierPath bezierPath];
-    CGFloat pattern[] = {2,3};
-    [target setLineDash:pattern count:2 phase:0];
-    [target moveToPoint:NSMakePoint(x,y+14)];
-    [target lineToPoint:NSMakePoint(x+width,y+14)];
-    [smColor(0xf1f6ff,0.43) setStroke];
-    target.lineWidth = 0.75;
-    [target stroke];
-    smLabel(@"30",x-15,y+8,9,NSFontWeightMedium,smColor(0xd6e4fa,0.86),YES);
-    NSBezierPath *trace = [NSBezierPath bezierPath];
-    trace.lineJoinStyle = NSLineJoinStyleRound;
-    trace.lineCapStyle = NSLineCapStyleRound;
-    trace.lineWidth = 1.65;
-    NSPoint last = NSZeroPoint;
-    BOOL connected = NO;
-    for (int i=0; i<SMBins; i++) {
-        CGFloat px = x + i * step;
-        CGFloat peak = r.stalls[i];
-        if (peak > 0) {
-            CGFloat height = fmin(14, peak * 0.14);
-            NSColor *bar = peak >= 100 ? smColor(0xff568a,1) : peak >= 50 ?
-                           smColor(0xffad69,1) : smColor(0x8599d5,0.74);
-            [bar setFill];
-            NSRectFill(NSMakeRect(px-1, y+44-height, 2, height));
+static CGFloat smText(NSString *s, CGFloat x, CGFloat y, CGFloat size, NSColor *ink, BOOL right) {
+    NSFont *face = [NSFont monospacedSystemFontOfSize:size weight:size > 15 ? NSFontWeightBold : NSFontWeightSemibold];
+    NSDictionary *attrs = @{NSFontAttributeName:face, NSForegroundColorAttributeName:ink};
+    CGFloat width = [s sizeWithAttributes:attrs].width;
+    [s drawAtPoint:NSMakePoint(right ? x-width : x,y) withAttributes:attrs];
+    return width;
+}
+
+static NSString *smValue(double n) {
+    if (n < 0 || !isfinite(n)) return @"--";
+    return [NSString stringWithFormat:n>=99.95 ? @"%.0f" : @"%.1f",fmin(n,9999)];
+}
+
+static void smScope(SMReading r, NSColor *amber, NSColor *rose, NSColor *dim) {
+    CGFloat x=33, width=262, step=width/(SMBins-1);
+    NSColor *wire = smColor(0x9DA9CE,.22);
+    smRect(x,57,width,64,smColor(0x13121F,.84));
+    for (int i=0;i<=8;i++) {
+        CGFloat tick = x+width*i/8;
+        smRect(tick,57,.5,64,wire);
+        smRect(tick,121,.5,i%2 ? 2 : 4,dim);
+        if (i%2==0) {
+            NSString *label=i==8 ? @"NOW" : [NSString stringWithFormat:@"-%ds",8-i];
+            smText(label,tick+(i==0 || i==8 ? 0 : -7),125,8.5,dim,i==8);
         }
-        if (r.rates[i] <= 0) { connected = NO; continue; }
-        NSPoint p = NSMakePoint(px, y+28-fmin(60,r.rates[i])*28/60);
+    }
+    smRect(x,57,width,.5,wire);
+    smRect(x,90,width,.5,wire);
+    smRect(x,121,width,.5,wire);
+    for (CGFloat i=x;i<x+width;i+=4) {
+        smRect(i,73.5,2,.5,smColor(0xFFC080,.8));
+        smRect(i,112,2,.5,smColor(0xFF89AF,.7));
+    }
+    smText(@"60",27,52,9,dim,YES);
+    smText(@"30",27,68,9,amber,YES);
+    smText(@"0",27,84,9,dim,YES);
+    smText(@"100",27,94,9,dim,YES);
+    smText(@"33",27,106,9,rose,YES);
+    smText(@"ms",27,118,9,dim,YES);
+    NSBezierPath *trace=[NSBezierPath bezierPath];
+    trace.lineJoinStyle=NSLineJoinStyleRound;
+    trace.lineCapStyle=NSLineCapStyleRound;
+    trace.lineWidth=1.65;
+    NSPoint last=NSZeroPoint;
+    BOOL connected=NO;
+    for(int i=0; i<SMBins; i++) {
+        CGFloat px=x+i*step;
+        double t=r.stalls[i];
+        if (t>0) {
+            CGFloat h=fmin(1,t/100)*27;
+            NSColor *bar=t>=100 ? rose : t>=50 ? smColor(0xff775e,1) : smColor(0xc889ff,.85);
+            smRect(px-2,121-h,4,h,bar);
+        }
+        if (r.rates[i]<=0) { connected=NO; continue; }
+        NSPoint p=NSMakePoint(px,90-fmin(60,r.rates[i])*33/60);
         if (connected) {
             [trace lineToPoint:p];
-            NSBezierPath *fill = [NSBezierPath bezierPath];
+            NSBezierPath *fill=[NSBezierPath bezierPath];
             [fill moveToPoint:last];
             [fill lineToPoint:p];
-            [fill lineToPoint:NSMakePoint(px,y+28)];
-            [fill lineToPoint:NSMakePoint(last.x,y+28)];
+            [fill lineToPoint:NSMakePoint(px,90)];
+            [fill lineToPoint:NSMakePoint(last.x,90)];
             [fill closePath];
-            [smColor(0x53edca,0.11) setFill];
+            [smColor(0xFFAB65,.12) setFill];
             [fill fill];
         } else [trace moveToPoint:p];
-        last = p;
-        connected = YES;
+        last=p;
+        connected=YES;
     }
-    [mint setStroke];
+    [amber setStroke];
     [trace stroke];
     if (connected) {
-        [smColor(0x62fad6,0.25) setFill];
-        [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(last.x-4.5,last.y-4.5,9,9)] fill];
-        [mint setFill];
-        [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(last.x-2.3,last.y-2.3,4.6,4.6)] fill];
+        [amber setFill];
+        [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(last.x-2.4,last.y-2.4,4.8,4.8)] fill];
     }
 }
 
@@ -108,53 +131,60 @@ static void smPlot(SMReading r, CGFloat x, CGFloat y, CGFloat width) {
 - (NSView *)hitTest:(NSPoint)point { return nil; }
 - (BOOL)acceptsFirstResponder { return NO; }
 - (void)drawRect:(NSRect)dirty {
-    SMReading r = self.reading;
-    NSColor *white = smColor(0xf5f7ff, 1);
-    NSColor *muted = smColor(0xaab7d3, 1);
-    NSColor *coral = smColor(0xff795e, 1);
-    NSColor *pink = smColor(0xff467f, 1);
-    NSColor *mint = smColor(0x67f5d3, 1);
-    NSBezierPath *card = [NSBezierPath bezierPathWithRoundedRect:NSInsetRect(self.bounds,.5,.5) xRadius:13 yRadius:13];
-    NSGradient *bg = [[NSGradient alloc] initWithColors:@[smColor(0x2b182b,.96),smColor(0x101529,.96),smColor(0x081425,.93)]];
-    [bg drawInBezierPath:card angle:12];
-    [smColor(0xffffff,.21) setStroke];
-    card.lineWidth = 1;
-    [card stroke];
-    smStripe(12,11,coral);
-    smStripe(20,11,pink);
-    smLabel(@"ScarlettMac",36,9,13,NSFontWeightBold,white,NO);
-    NSString *fps = r.fps < 0 ? @"--" : [NSString stringWithFormat:@"%.1f", fmin(r.fps,999.9)];
-    NSString *ms = r.ms < 0 ? @"-- ms" : [NSString stringWithFormat:@"%.1f ms", fmin(r.ms,999.9)];
-    if (smStyle()==SMCompact) {
-        smLabel([fps stringByAppendingString:@" FPS"],124,10,12,NSFontWeightBold,mint,YES);
-        smLabel(ms,202,11,11,NSFontWeightMedium,white,YES);
+    SMReading r=self.reading;
+    BOOL compact=smStyle()==SMCompact;
+    CGFloat w=NSWidth(self.bounds);
+    NSColor *ink=smColor(0xf7f6ff,1), *dim=smColor(0xb4b3cb,1);
+    NSColor *amber=smColor(0xffbb76,1), *rose=smColor(0xff4185,1);
+    NSColor *wire=smColor(0xc4c0da,.26);
+    NSBezierPath *frame=[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(self.bounds,.5,.5) xRadius:6 yRadius:6];
+    [smColor(0x07070f,.94) setFill];
+    [frame fill];
+    [wire setStroke];
+    frame.lineWidth=.75;
+    [frame stroke];
+    [frame addClip];
+    NSGradient *tint=[[NSGradient alloc] initWithColors:@[amber,rose,smColor(0x9422e1,1)]];
+    [tint drawInRect:NSMakeRect(0,0,w,2) angle:0];
+    CGFloat side=compact ? 34 : 46;
+    [smLogo() drawInRect:NSMakeRect(7,5,side,side) fromRect:NSZeroRect operation:NSCompositingOperationSourceOver
+               fraction:1 respectFlipped:YES hints:@{NSImageHintInterpolation:@(NSImageInterpolationHigh)}];
+    if(compact) {
+        smText(smValue(r.fps),91,12,17,ink,YES);
+        smText(@"FPS",96,18,10,amber,NO);
+        smRect(125,11,.5,22,wire);
+        smText(smValue(r.ms),179,12,17,ink,YES);
+        smText(@"ms",184,18,10,rose,NO);
         return;
     }
-    [mint setFill];
-    [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(191,15,5,5)] fill];
-    smLabel(@"METAL",201,11,10,NSFontWeightBold,muted,NO);
-    CGFloat n = smLabel(fps,12,30,fps.length>4 ? 23 : 27,NSFontWeightBold,white,YES);
-    smLabel(@"FPS",16+n,44,10,NSFontWeightBold,mint,NO);
-    smLabel(ms,14,62,12,NSFontWeightMedium,muted,YES);
-    smPlot(r,127,32,107);
-    [smColor(0xd3e1ff,.18) setFill];
-    NSRectFill(NSMakeRect(13,84,222,0.5));
-    NSString *cpu = r.cpu<0 ? @"--" : [NSString stringWithFormat:@"%.0f%%",r.cpu];
-    NSString *ram = r.ram<0 ? @"--" : [NSString stringWithFormat:@"%.1f GiB",r.ram];
-    NSString *peak = r.peak<=0 ? @"--" : [NSString stringWithFormat:@"%.0f ms",fmin(r.peak,9999)];
-    smLabel(@"CPU",13,93,9,NSFontWeightBold,muted,NO);
-    smLabel(cpu,37,91,11,NSFontWeightSemibold,white,YES);
-    smLabel(@"RAM",78,93,9,NSFontWeightBold,muted,NO);
-    smLabel(ram,105,91,11,NSFontWeightSemibold,white,YES);
-    smLabel(@"PEAK",164,93,9,NSFontWeightBold,muted,NO);
-    smLabel(peak,194,91,11,NSFontWeightSemibold,r.peak>=100 ? coral : white,YES);
-    if (r.compiling) {
-        smLabel([NSString stringWithFormat:@"Pipelines   %llu remaining",r.left],13,112,10,NSFontWeightMedium,white,YES);
-        smLabel([NSString stringWithFormat:@"%.0f%%",r.fraction*100],205,112,10,NSFontWeightBold,coral,YES);
-        [smColor(0xffffff,.14) setFill];
-        NSRectFill(NSMakeRect(13,130,222,3));
-        [pink setFill];
-        NSRectFill(NSMakeRect(13,130,222*r.fraction,3));
+    smText(@"FRAME RATE",62,10,9.5,amber,NO);
+    smText(@"FRAME TIME",153,10,9.5,rose,NO);
+    CGFloat a=smText(smValue(r.fps),61,21,22,ink,NO);
+    smText(@"FPS",64+a,32,10,dim,NO);
+    CGFloat b=smText(smValue(r.ms),152,21,22,ink,NO);
+    smText(@"ms",156+b,32,10,dim,NO);
+    smRect(144,11,.5,34,wire);
+    smRect(231,11,.5,34,wire);
+    smRect(252,14,5,5,smColor(0x6ff1c0,1));
+    smText(@"METAL",295,10,10.5,ink,YES);
+    const char *output=getenv("WINMAC_OUTPUT");
+    smText(output ? [NSString stringWithUTF8String:output] : @"AUTO",295,29,10.5,dim,YES);
+    smScope(r,amber,rose,dim);
+    smRect(11,139,w-22,.5,wire);
+    NSString *titles[] = {@"CPU %",@"RAM GiB",@"MTL GiB",@"P95 ms",@"MAX ms"};
+    for(int i=0;i<5;i++) {
+        double n=((double[]){r.cpu,r.ram,r.metal,r.p95,r.peak})[i];
+        CGFloat x=12+59*i;
+        if(i) smRect(x-8,146,.5,26,wire);
+        smText(titles[i],x,144,9.5,dim,NO);
+        NSString *value=i==0 && n>=0 ? [NSString stringWithFormat:@"%.0f",n] : smValue(n);
+        smText(value,x,156,14,i>=3 && n>=100 ? rose : ink,NO);
+    }
+    if(r.compiling) {
+        smText([NSString stringWithFormat:@"PIPELINES   %llu LEFT",r.left],12,179,10,dim,NO);
+        smText([NSString stringWithFormat:@"%.0f%%",r.fraction*100],295,179,10,ink,YES);
+        smRect(12,195,283,2,wire);
+        if(r.fraction>0) [tint drawInRect:NSMakeRect(12,195,283*r.fraction,2) angle:0];
     }
 }
 @end
@@ -171,6 +201,12 @@ static void smAttach(NSView *view) {
     }
     if (win == smWindow) return;
     smWindow = win;
+    NSApp.applicationIconImage = [NSImage imageWithSize:NSMakeSize(512,512) flipped:NO drawingHandler:^BOOL(NSRect bounds) {
+        NSRect tile = NSInsetRect(bounds,50,50);
+        [[NSBezierPath bezierPathWithRoundedRect:tile xRadius:96 yRadius:96] addClip];
+        [smLogo() drawInRect:tile];
+        return YES;
+    }];
     fprintf(stderr,"ScarlettMac: window attached, HUD mode %d\n", smStyle());
     if (smStyle()==SMOff || smStyle()==SMOriginal) return;
     [smPanel removeFromSuperview];
@@ -181,26 +217,55 @@ static void smAttach(NSView *view) {
     [win.contentView addSubview:smPanel positioned:NSWindowAbove relativeTo:nil];
 }
 
-static void smSample(uint64_t now, double fps, double ms, double cpu, double ram,
-                     BOOL compiling, unsigned long long left, float fraction) {
+static int smCompare(const void *a, const void *b) {
+    double x=*(const double *)a, y=*(const double *)b;
+    return (x>y)-(x<y);
+}
+
+static BOOL smUpdate(SMReading *r, uint64_t now, double fps) {
     static uint64_t start, previous, refresh;
-    static SMReading history;
+    static struct { uint64_t at; double duration; } frames[SMWindow];
+    static int head, count;
     static double worst;
-    if (!start) start=now;
-    if (previous) worst=fmax(worst,(now-previous)*1e-6);
+    if(!start) start=now;
+    if(previous && now>previous) {
+        double ms=(now-previous)*1e-6;
+        worst=fmax(worst,ms);
+        frames[head].at=now;
+        frames[head].duration=ms;
+        head=(head+1)%SMWindow;
+        if(count<SMWindow) count++;
+    }
     previous=now;
     uint64_t bin=(now-start)/200000000ull;
-    if (refresh==bin+1) return;
-    unsigned shift = !refresh || bin+1-refresh>=SMBins ? SMBins : (unsigned)(bin+1-refresh);
+    if(refresh==bin+1) return NO;
+    unsigned shift=!refresh || bin+1-refresh>=SMBins ? SMBins : (unsigned)(bin+1-refresh);
     refresh=bin+1;
-    memmove(history.rates,history.rates+shift,(SMBins-shift)*sizeof(double));
-    memmove(history.stalls,history.stalls+shift,(SMBins-shift)*sizeof(double));
-    for (int i=SMBins-shift;i<SMBins;i++) history.rates[i]=history.stalls[i]=0;
-    history.rates[SMBins-1]=fps;
-    history.stalls[SMBins-1]=worst;
+    memmove(r->rates,r->rates+shift,(SMBins-shift)*sizeof(double));
+    memmove(r->stalls,r->stalls+shift,(SMBins-shift)*sizeof(double));
+    for(int i=SMBins-shift;i<SMBins;i++) r->rates[i]=r->stalls[i]=0;
+    r->rates[SMBins-1]=fps;
+    r->stalls[SMBins-1]=worst;
     worst=0;
-    history.peak=0;
-    for(int i=0; i<SMBins; i++) history.peak=fmax(history.peak,history.stalls[i]);
+    double sorted[SMWindow];
+    int n=0;
+    for(int i=0;i<count;i++) {
+        int pos=(head+SMWindow-1-i)%SMWindow;
+        if(now-frames[pos].at>=8000000000ull) break;
+        sorted[n++]=frames[pos].duration;
+    }
+    count=n;
+    qsort(sorted,n,sizeof(*sorted),smCompare);
+    r->peak=n ? sorted[n-1] : -1;
+    r->p95=n ? sorted[(95*n-1)/100] : -1;
+    return YES;
+}
+
+static void smSample(uint64_t now, double fps, double ms, double cpu, double ram,
+                     BOOL compiling, unsigned long long left, float fraction) {
+    static SMReading history;
+    if(!smUpdate(&history,now,fps)) return;
+    history.metal=(double)device.currentAllocatedSize/1073741824.0;
     history.fps=fps; history.ms=ms; history.cpu=cpu; history.ram=ram;
     history.left=left; history.compiling=compiling; history.fraction=fraction;
     if (atomic_exchange(&smPending,1)) return;
@@ -210,7 +275,7 @@ static void smSample(uint64_t now, double fps, double ms, double cpu, double ram
             NSView *parent=smPanel.superview;
             if (parent) {
                 BOOL compact=smStyle()==SMCompact;
-                CGFloat w=compact ? 268 : 248, h=compact ? 36 : (snapshot.compiling ? 143 : 112);
+                CGFloat w=compact ? 210 : 308, h=compact ? 44 : (snapshot.compiling ? 205 : 180);
                 CGFloat x=NSMaxX(parent.bounds)-w-14;
                 CGFloat y=parent.isFlipped ? NSMinY(parent.bounds)+14 : NSMaxY(parent.bounds)-h-14;
                 smPanel.frame = NSMakeRect(x,y,w,h);

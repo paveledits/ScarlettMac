@@ -7,7 +7,7 @@ case "$mode" in
   *) printf 'Usage: %s [run|--build|--verify]\n' "$0" >&2; exit 2 ;;
 esac
 app="$PWD/.build/ScarlettMac.app"
-if /usr/bin/pgrep -x ScarlettMac >/dev/null; then
+if [[ "$mode" != --build ]] && /usr/bin/pgrep -x ScarlettMac >/dev/null; then
   APP_PATH="$app" /usr/bin/osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSRunningApplication.runningApplicationsWithBundleIdentifier("com.paveledits.ScarlettMac").js.forEach(a => { if (a.bundleURL.path.js === ObjC.unwrap($.NSProcessInfo.processInfo.environment.objectForKey("APP_PATH"))) a.terminate })' || true
   sleep 1
   if /usr/bin/pgrep -x ScarlettMac >/dev/null; then
@@ -25,7 +25,8 @@ mkdir -p "$bundle/Contents/MacOS" "$resources" "$stage/App.iconset"
 flags=(-sdk "$SDKROOT" -target arm64-apple-macosx15.0 -module-cache-path .build/launcher-cache)
 xcrun swiftc "${flags[@]}" -parse-as-library launcher/ScarlettMac.swift -o "$bundle/Contents/MacOS/ScarlettMac"
 xcrun swiftc "${flags[@]}" launcher/Icon.swift -o "$stage/icon"
-"$stage/icon" "$stage/App.iconset"
+cp assets/brand/scarlettmac.png "$resources/"
+"$stage/icon" "$stage/App.iconset" "$resources/scarlettmac.png"
 /usr/bin/iconutil -c icns "$stage/App.iconset" -o "$resources/App.icns"
 cp scarlettmac.py runtime-preview/{DIRECT-METAL.md,SOURCE-NOTICES.md,LICENSE} "$resources/"
 cat > "$bundle/Contents/Info.plist" <<'PLIST'
@@ -36,7 +37,7 @@ cat > "$bundle/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIconFile</key><string>App</string>
 <key>CFBundleIdentifier</key><string>com.paveledits.ScarlettMac</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>CFBundleShortVersionString</key><string>0.1</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
