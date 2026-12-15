@@ -51,11 +51,13 @@ cp -i "/path/to/your/icon.png" "$HOME/Library/Application Support/ScarlettMac/ga
 
 ### Discord Rich Presence
 
-1. Open [Discord Developer Portal](https://discord.com/developers/applications). Select your application or create one, then copy its public **Application ID** from **General Information**. The application name can appear on your profile. Never enter a client secret or bot token.
-2. Open the Discord desktop app on your Mac. Enable activity sharing for the audience you want.
-3. In ScarlettMac, choose **Setup > Discord Rich Presence**. Enter the ID and click **Save and check**. Choose **Interactive > Play game**. Clear the field and save to turn it off. Terminal runs use `--discord-id` for one session only.
+1. Open Discord desktop on your Mac and choose who can see your activity.
+2. In ScarlettMac, turn on **Setup > Discord Rich Presence**. Leave the custom ID blank for the shared ScarlettMac card with the GTA VI logo. Click **Save and check**.
+3. Choose **Interactive > Play game**. To stop sharing on future launches, turn the switch off and save. In Terminal, `--discord` shares just that session.
 
-Sharing starts when the updated bridge identifies the Grand Theft Auto VI window. The launcher sends the title, `ScarlettMac | Direct Metal` and a start time through [Discord's local RPC connection](https://docs.discord.com/developers/topics/rpc). It sends no screenshots, files, file paths or saves. It requests removal when play ends. [Discord controls the profile display](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence). Setup checks, controller tests, timed walks and scripted benchmarks do not share activity. If Discord is closed, you can keep playing.
+Sharing starts when the updated bridge identifies the Grand Theft Auto VI window. The launcher sends the title, `PLaying GTA 6 on mac using scarlettmac`, a start time and the shared artwork key through [Discord's local RPC connection](https://docs.discord.com/developers/topics/rpc). Discord hosts the logo. Your local Dock icon stays on your Mac. ScarlettMac sends no screenshots, paths or saves. It asks Discord to clear the activity when play ends. [Discord controls the profile display](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence). Setup checks, controller tests and benchmarks never share activity. If Discord is closed, you can keep playing.
+
+Sharing defaults to off on new installations. The app preserves earlier opt-ins. If you use a different public [Application ID](https://discord.com/developers/applications), Discord uses that application's own branding. Never enter a token or secret.
 
 ### Save your paths
 
@@ -110,7 +112,8 @@ If Test reports no controller, check the connection in macOS, close the Wine ses
 | `python3 scarlettmac.py --seconds 60` | Limit a session to 60 seconds including startup. |
 | `python3 scarlettmac.py --controller xbox` | Combine the keyboard and gamepads with Xbox prompts. |
 | `python3 scarlettmac.py --controller ps4 --test-controller` | Check a PS4 controller without launching the game. |
-| `python3 scarlettmac.py --discord-id APP_ID` | Replace APP_ID with the public numeric Discord Application ID to share this session. |
+| `python3 scarlettmac.py --discord` | Share this interactive session with the ScarlettMac card and GTA VI logo. |
+| `python3 scarlettmac.py --discord-id APP_ID` | Share using a different Discord application's public numeric ID. |
 | `python3 scarlettmac.py --resolution 936p` | Choose 1664 × 936 output. The default is 720p. |
 | `python3 scarlettmac.py --frame-hz 40` | Set the renderer clock to 30, 40 or 60 Hz. This does not guarantee the same FPS. |
 | `python3 scarlettmac.py --render-scale quality` | Choose quality instead of the default balanced render scale. |

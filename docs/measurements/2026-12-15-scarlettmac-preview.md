@@ -28,7 +28,7 @@ We planned 133 seconds for each run. All three stopped early after macOS reporte
 
 The final run used the Xbox profile and the updated window title. The [Prologue was visible at 80.37 seconds](../../assets/captures/scarlettmac-window-title.jpg). We counted all three complete intervals from 81.17 to 96.22 seconds, including [a turn toward the bunks](../../assets/captures/scarlettmac-window-bunks.jpg). The renderer reported 14 skips in the last interval and zero GPU errors. None of the three intervals averaged 30 FPS.
 
-macOS reported the running game as **Grand Theft Auto VI**. A local test receiver recorded the activity when the game window opened and the clear request on shutdown. We did not verify a live Discord profile. The launcher tests also cover an absent Discord client, reconnects and shutdown.
+macOS reported the running game as **Grand Theft Auto VI**. A local test receiver recorded the activity when the game window opened and the clear request on shutdown. In a separate interactive session, we verified that Discord desktop showed the activity on the player's profile and removed it after shutdown. The launcher tests also cover an absent Discord client and reconnects.
 
 ## Test setup
 

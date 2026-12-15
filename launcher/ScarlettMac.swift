@@ -47,6 +47,14 @@ struct Horizon: View {
     }
 }
 
+private var savedDiscordID: String {
+    UserDefaults.standard.string(forKey: "discordApplicationID") ?? ""
+}
+
+private var sharesActivity: Bool {
+    UserDefaults.standard.object(forKey: "discordEnabled") as? Bool ?? !savedDiscordID.isEmpty
+}
+
 @MainActor final class Launcher: ObservableObject {
     @Published var walk = false
     @Published var hud = "graph"
@@ -109,8 +117,9 @@ struct Horizon: View {
         let python = FileManager.default.isExecutableFile(atPath: "/opt/homebrew/bin/python3") ? "/opt/homebrew/bin/python3" : "/usr/bin/python3"
         process.executableURL = URL(fileURLWithPath: python)
         var args = test ? ["--test-controller"] : play ? (walk ? ["--walk"] : []) : ["--check"]
-        if play && !walk, let id = UserDefaults.standard.string(forKey: "discordApplicationID"), !id.isEmpty {
-            args += ["--discord-id", id]
+        if play && !walk && !test && sharesActivity {
+            let id = savedDiscordID
+            args += id.isEmpty ? ["--discord"] : ["--discord-id", id]
         }
         if let save {
             args = ["--save-paths"] + save.keys.sorted().flatMap { ["--" + $0, save[$0]!] }
@@ -190,7 +199,8 @@ struct Horizon: View {
 struct Setup: View {
     @ObservedObject var app: Launcher
     @State var paths: [String: String]
-    @State private var discordID = UserDefaults.standard.string(forKey: "discordApplicationID") ?? ""
+    @State private var discordEnabled = sharesActivity
+    @State private var discordID = savedDiscordID
     @Environment(\.dismiss) var dismiss
 
     private var validID: Bool {
@@ -230,28 +240,32 @@ struct Setup: View {
             row("profile", "Profile (optional)")
             Divider()
             VStack(alignment: .leading, spacing: 7) {
-                HStack {
-                    Text("Discord Rich Presence").fontWeight(.semibold)
-                    Spacer()
-                    Link("Developer Portal", destination: URL(string: "https://discord.com/developers/applications")!)
-                }
-                TextField("Public Application ID (optional)", text: $discordID)
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel("Discord Application ID")
-                Text(validID ? "Enter an ID to share the game title and elapsed time during interactive play. Clear the field to turn sharing off." : "Use the 17 to 20 digit Application ID from General Information. Never enter a token or secret.")
-                    .font(.callout).foregroundStyle(validID ? Color.secondary : Color.orange)
+                Toggle("Discord Rich Presence", isOn: $discordEnabled)
+                    .toggleStyle(.switch).fontWeight(.semibold)
+                Text("Show the game title, artwork and elapsed time on your Discord profile during interactive play.")
+                    .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if discordEnabled {
+                    TextField("Custom public Application ID (leave blank for ScarlettMac)", text: $discordID)
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityLabel("Discord Application ID")
+                    if !validID {
+                        Text("Use a 17 to 20 digit public Application ID. Never enter a token or secret.")
+                            .font(.callout).foregroundStyle(.orange)
+                    }
+                }
             }
             HStack {
                 Button("Setup guide") { NSWorkspace.shared.open([Bundle.main.url(forResource: "DIRECT-METAL", withExtension: "md")!], withApplicationAt: URL(fileURLWithPath: "/System/Applications/TextEdit.app"), configuration: .init()) }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save and check") {
-                    UserDefaults.standard.set(discordID, forKey: "discordApplicationID")
+                    UserDefaults.standard.set(discordEnabled, forKey: "discordEnabled")
+                    if validID { UserDefaults.standard.set(discordID, forKey: "discordApplicationID") }
                     dismiss()
                     app.start(save: paths)
                 }
-                    .disabled(!validID || paths["source"] == nil || paths["game"] == nil)
+                    .disabled((discordEnabled && !validID) || paths["source"] == nil || paths["game"] == nil)
                     .keyboardShortcut(.defaultAction)
             }
         }.padding(24).frame(width: 540)

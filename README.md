@@ -18,7 +18,7 @@
 
 <a name="latest-captures"></a><a name="scarlettmac-direct-metal-preview"></a>
 
-[![Grand Theft Auto VI on ScarlettMac at the start of the Prologue](assets/captures/scarlettmac-window-title.jpg)](assets/captures/scarlettmac-window-title.jpg)
+[![Lucia by the window in the Prologue with the ScarlettMac performance panel](assets/captures/scarlettmac-palm-prologue.jpg)](assets/captures/scarlettmac-palm-prologue.jpg)
 
 <p align="center"><sub>GTA VI Prologue · Apple M3 Max · 720p · December 15, 2026</sub></p>
 
@@ -66,7 +66,7 @@ Run these from the ScarlettMac folder. After setup you can use either the app or
 | **Verify setup**<br>Check | `python3 scarlettmac.py --check` |
 | **Play without a timer**<br>Interactive > Play game | `python3 scarlettmac.py` |
 | **Check a controller**<br>Controller > Test | `python3 scarlettmac.py --test-controller` |
-| **Share activity**<br>Setup > Discord Rich Presence | `python3 scarlettmac.py --discord-id APP_ID` |
+| **Share activity**<br>Setup > Discord Rich Presence | `python3 scarlettmac.py --discord` |
 | **Game icon**<br>Use a local PNG | [Copy the PNG](runtime-preview/DIRECT-METAL.md#game-window-icon) |
 | **Show the full panel**<br>Graph > Play game | `python3 scarlettmac.py --hud graph` |
 | **Show one line**<br>Compact > Play game | `python3 scarlettmac.py --hud compact` |
@@ -79,9 +79,9 @@ Run these from the ScarlettMac folder. After setup you can use either the app or
 
 ## Discord Rich Presence
 
-Sharing is off by default. Open Discord desktop, then go to **Setup > Discord Rich Presence** in ScarlettMac. Paste the public **Application ID** from the [Discord Developer Portal](https://discord.com/developers/applications) and click **Save and check**. Choose **Interactive > Play game**. Clear the field and save to switch it off. Never enter a token or secret.
+Open Discord desktop, then turn on **Setup > Discord Rich Presence** in ScarlettMac. Leave the custom ID blank and click **Save and check**. Choose **Interactive > Play game**. Sharing is off on a fresh install. If you already saved an ID, the switch stays on until you turn it off.
 
-Once the Grand Theft Auto VI window opens, ScarlettMac sends the game title, `ScarlettMac | Direct Metal` and a start time for the elapsed timer. Visibility depends on your Discord activity settings. [Setup and privacy](runtime-preview/DIRECT-METAL.md#discord-rich-presence)
+When the game window opens, the ScarlettMac card shows the GTA VI logo, the game title, `PLaying GTA 6 on mac using scarlettmac` and elapsed time. Your Discord activity settings control who can see it. [Setup and privacy](runtime-preview/DIRECT-METAL.md#discord-rich-presence)
 
 ## Controllers
 
@@ -142,7 +142,7 @@ The header shows live FPS, frame time and the configured output size. A progress
 
 ## Prologue gameplay
 
-**The latest window and Discord test averaged 28.43 FPS over 15.05 seconds** of visible Prologue footage. The [camera turned toward the bunks](assets/captures/scarlettmac-window-bunks.jpg) during the opening dialogue. A local test receiver confirmed the activity and clear requests. We haven’t verified a live Discord profile.
+**The window test averaged 28.43 FPS over 15.05 seconds** of visible Prologue footage. The [camera turned toward the bunks](assets/captures/scarlettmac-window-bunks.jpg) during the opening dialogue. In a separate interactive session, we saw the activity appear on the player's Discord desktop profile and clear after stopping the game.
 
 An earlier sample averaged **31.23 FPS over 20.08 seconds**. Only two of four intervals reached 30 FPS. The slowest averaged 24.59 FPS and the fastest averaged 42.08 FPS while facing a wall. Memory pressure stopped both sessions early. See [captures and measurements](docs/measurements/2026-12-15-scarlettmac-preview.md) for the short runs and [completed walks](#performance) for longer tests.
 

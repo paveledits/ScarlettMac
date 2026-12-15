@@ -32,7 +32,7 @@ class PresenceTests(unittest.TestCase):
         retry = patch.object(rpc, "RETRY_SECONDS", 0.05)
         retry.start()
         self.addCleanup(retry.stop)
-        self.presence = rpc.Presence("123456789012345678", "Grand Theft Auto VI")
+        self.presence = rpc.Presence(rpc.SCARLETTMAC_ID, "Grand Theft Auto VI")
         self.addCleanup(self.presence.close)
 
     def listen(self):
@@ -68,7 +68,8 @@ class PresenceTests(unittest.TestCase):
         self.assertEqual(msg["args"]["pid"], os.getpid())
         activity = msg["args"]["activity"]
         self.assertEqual(activity["details"], "Grand Theft Auto VI")
-        self.assertEqual(activity["state"], "ScarlettMac | Direct Metal")
+        self.assertEqual(activity["state"], "PLaying GTA 6 on mac using scarlettmac")
+        self.assertEqual(activity["assets"], {"large_image": "game-icon", "large_text": "Grand Theft Auto VI"})
         self.assertEqual(activity["status_display_type"], 2)
         self.assertTrue(start <= activity["timestamps"]["start"] <= time.time())
         self.assertEqual(read_frame(stream), (4, b"ping"))
@@ -82,6 +83,14 @@ class PresenceTests(unittest.TestCase):
         peer.sendall(packet(1, b'{"cmd":"SET_ACTIVITY"}'))
         closer.join(2)
         self.assertFalse(self.presence.is_alive())
+
+    def test_custom_application_uses_its_own_icon(self):
+        self.presence.client_id = "123456789012345678"
+        self.listen()
+        self.presence.start()
+        peer, stream = self.accept()
+        peer.sendall(packet(1, b'{"evt":"READY"}'))
+        self.assertNotIn("assets", json.loads(read_frame(stream)[1])["args"]["activity"])
 
     def test_reconnect_on_invalid_frames_and_close(self):
         self.listen()

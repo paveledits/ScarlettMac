@@ -49,10 +49,14 @@ class ScarlettMacTests(unittest.TestCase):
         flags = ["--source", self.source, "--game", self.game]
         app_id = "123456789012345678"
         self.assertIsNone(self.parse(*flags).discord_id)
+        self.assertEqual(self.parse(*flags, "--discord").discord_id, "1582528391834247220")
         self.assertEqual(self.parse(*flags, "--discord-id", app_id).discord_id, app_id)
-        for option in ("--test-controller", "--check", "--walk", "--benchmark", "--save-paths"):
-            with self.subTest(option=option), patch("sys.stderr"), self.assertRaises(SystemExit):
-                self.parse(*flags, "--discord-id", app_id, option)
+        with patch("sys.stderr"), self.assertRaises(SystemExit):
+            self.parse(*flags, "--discord", "--discord-id", app_id)
+        for mode in (["--discord"], ["--discord-id", app_id]):
+            for option in ("--test-controller", "--check", "--walk", "--benchmark", "--save-paths", "--seconds=60"):
+                with self.subTest(mode=mode, option=option), patch("sys.stderr"), self.assertRaises(SystemExit):
+                    self.parse(*flags, *mode, option)
         for value in ("", "123", "a" * 19, "9" * 20):
             with self.subTest(value=value), patch("sys.stderr"), self.assertRaises(SystemExit):
                 self.parse(*flags, "--discord-id", value)

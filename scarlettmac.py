@@ -67,7 +67,9 @@ def parse_args(legacy=False):
         parser.add_argument("--controller", choices=("auto", "xbox", "ps5", "ps4", "ps3", "keyboard"), default="auto",
                             help="Choose an input profile. PS profiles enable SDL in the dedicated Wine prefix if unset.")
         parser.add_argument("--test-controller", action="store_true", help="Check XInput for 12 seconds without starting the game.")
-        parser.add_argument("--discord-id", metavar="APP_ID", help="Show Discord Rich Presence on interactive launches using a public Application ID.")
+        discord = parser.add_mutually_exclusive_group()
+        discord.add_argument("--discord", action="store_true", help="Share interactive play through ScarlettMac on Discord.")
+        discord.add_argument("--discord-id", metavar="APP_ID", help="Share through a custom Discord application instead.")
     parser.add_argument("--game", type=Path, help="Title executable on the Mac.")
     parser.add_argument("--wineprefix", type=Path, help="Dedicated initialized Wine prefix.")
     parser.add_argument("--bridge", type=Path, help="Output directory from metal-bridge.sh.")
@@ -91,11 +93,14 @@ def parse_args(legacy=False):
     parser.add_argument("--warning-grace", type=int, metavar="SECONDS", help="Seconds to let warning-level memory pressure recover (0 to 30).")
     parser.add_argument("--check", action="store_true", help="Check the configured files and host headroom without launching.")
     args = parser.parse_args()
+    if not legacy and args.discord:
+        from scarlett_presence import SCARLETTMAC_ID
+        args.discord_id = SCARLETTMAC_ID
     if not legacy and args.discord_id is not None:
         if not re.fullmatch(r"[1-9][0-9]{16,19}", args.discord_id) or int(args.discord_id) >= 2 ** 64:
             parser.error("--discord-id needs the public numeric Discord Application ID.")
-        if args.test_controller or args.walk or args.benchmark or args.check or args.save_paths:
-            parser.error("--discord-id is only available during interactive play.")
+        if args.test_controller or args.walk or args.benchmark or args.check or args.save_paths or args.seconds is not None:
+            parser.error("Discord Rich Presence is only available during interactive play.")
     if not legacy and args.test_controller and (args.controller == "keyboard" or args.walk or args.benchmark
                                                 or args.check or args.save_paths or args.seconds is not None):
         parser.error("--test-controller requires a gamepad profile and cannot run with setup or replay options.")

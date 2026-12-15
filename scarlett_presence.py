@@ -8,6 +8,7 @@ import threading
 import time
 
 
+SCARLETTMAC_ID = "1582528391834247220"
 RETRY_SECONDS = 15
 
 
@@ -50,7 +51,9 @@ class Presence(threading.Thread):
 
     def run(self):
         activity = {"type": 0, "details": self.game_title, "status_display_type": 2,
-                    "state": "ScarlettMac | Direct Metal", "timestamps": {"start": int(time.time())}}
+                    "state": "PLaying GTA 6 on mac using scarlettmac", "timestamps": {"start": int(time.time())}}
+        if self.client_id == SCARLETTMAC_ID:
+            activity["assets"] = {"large_image": "game-icon", "large_text": self.game_title}
         while not self.done.is_set():
             for path in _sockets():
                 if self.done.is_set():
