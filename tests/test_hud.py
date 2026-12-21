@@ -33,6 +33,10 @@ int main(void) {
         assert([smCaption(title) isEqualToString:title]);
         assert([smCaption(@"Demo") isEqualToString:@"Demo running on ScarlettMac"]);
         assert([smCaption(@"") isEqualToString:@"ScarlettMac"]);
+        assert([smCaption(@"WinMac v0.1.13") isEqualToString:@"ScarlettMac"]);
+        setenv("SCARLETT_GAME","gtavi",1);
+        assert([smCaption(@"WinMac v0.1.13") isEqualToString:title]);
+        unsetenv("SCARLETT_GAME");
         SMReading r = {0};
         uint64_t t = 1000000000;
         assert(smUpdate(&r,t,30) && r.p95 < 0 && r.peak < 0);

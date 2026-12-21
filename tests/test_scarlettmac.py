@@ -1,3 +1,4 @@
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -72,7 +73,7 @@ class ScarlettMacTests(unittest.TestCase):
             cls.assert_called_once_with("123", "Grand Theft Auto VI")
             cls.return_value.start.assert_called_once()
 
-    def test_legacy_entry_ignores_saved_v016_paths(self):
+    def test_legacy_entry_ignores_saved_paths(self):
         launcher.CONFIG.parent.mkdir()
         launcher.CONFIG.write_text("invalid")
         args = self.parse("--game", self.game, "--source", self.source, "--msc", "converter",
@@ -89,7 +90,7 @@ class ScarlettMacTests(unittest.TestCase):
         for flags in ([], ["--walk"]):
             args = self.parse(*options, *flags)
             with patch.object(launcher, "require_file"), patch.dict(os.environ, {"WINMAC_KEYS": "1:Enter"}), \
-                    patch.object(launcher.subprocess, "check_output", side_effect=[launcher.V016, ""]):
+                    patch.object(launcher.subprocess, "check_output", side_effect=[launcher.WINMAC_REVISION, ""]):
                 env = launcher.configure(args)
             self.assertEqual(args.bridge, target / "metal")
             self.assertIsNone(args.libunwind)
@@ -159,7 +160,7 @@ class ScarlettMacTests(unittest.TestCase):
         marker.write_text("wrong revision")
         options = ["--source", source, "--game", self.game, "--cache", self.root]
         self.assertEqual(self.parse(*options).bridge, source / "target/metal")
-        marker.write_text(launcher.V016 + "\n")
+        marker.write_text(launcher.WINMAC_REVISION + "\n")
         self.assertEqual(self.parse(*options).bridge, bridge)
         prefix = source / "target/wineprefix-play"
         (prefix / "drive_c").mkdir(parents=True)
@@ -169,7 +170,7 @@ class ScarlettMacTests(unittest.TestCase):
                             (["--bridge", self.root], "original")]:
             with self.subTest(mode=mode), patch.dict(os.environ, {"SCARLETT_HUD": "compact"}), \
                     patch.object(launcher, "require_file"), \
-                    patch.object(launcher.subprocess, "check_output", side_effect=[launcher.V016, ""]):
+                    patch.object(launcher.subprocess, "check_output", side_effect=[launcher.WINMAC_REVISION, ""]):
                 env = launcher.configure(self.parse(*options, *extra))
                 self.assertEqual(env["SCARLETT_HUD"], mode)
                 self.assertEqual(env["WINMAC_METAL_FPS_OVERLAY"], "0" if mode == "off" else "1")
@@ -177,5 +178,110 @@ class ScarlettMacTests(unittest.TestCase):
     def test_wrong_renderer_revision_rejected(self):
         args = self.parse("--game", self.game, "--source", self.source)
         with patch.object(launcher.subprocess, "check_output", return_value=launcher.UPSTREAM):
-            with self.assertRaisesRegex(ValueError, launcher.V016):
+            with self.assertRaisesRegex(ValueError, launcher.WINMAC_REVISION[:12]):
                 launcher.configure(args)
+
+    def test_player_without_source_extension(self):
+        flags = ["--game", self.game, "--source", self.source]
+        with patch.object(launcher, "__file__", str(self.root / "scarlettmac.py")):
+            for option in ("--walk", "--benchmark", "--seconds=60", "--test-controller"):
+                with self.subTest(option=option), patch("sys.stderr"), self.assertRaises(SystemExit):
+                    self.parse(*flags, option)
+            self.assertTrue(self.parse(*flags, "--intro", "--wait-for-memory").intro)
+            self.assertTrue(self.parse(*flags, "--prepare-shaders").prepare_shaders)
+            self.assertIsNone(self.parse(*flags).session)
+            with patch("sys.stderr"), self.assertRaises(SystemExit):
+                self.parse(*flags, "--prepare-shaders", "--intro")
+
+    def test_show_saves_prints_only_directory_without_writes(self):
+        args = self.parse("--game", self.game, "--source", self.source, "--profile", self.root / "Import")
+        launcher.save_paths(args)
+        expected = launcher.save_directory(args)
+        with patch.object(sys, "argv", ["scarlettmac.py", "--show-saves"]), patch("sys.stdout", new_callable=StringIO) as out:
+            self.assertEqual(launcher.main(), 0)
+        self.assertEqual(out.getvalue(), str(expected) + "\n")
+        self.assertFalse(expected.parent.exists())
+        self.assertEqual(expected.parent, launcher.CONFIG.parent / "Saves")
+        self.assertNotEqual(expected, launcher.save_directory(self.parse("--game", self.root / "other.exe")))
+        self.assertNotEqual(expected, launcher.save_directory(self.parse("--profile", self.root / "Other")))
+        self.assertEqual(expected, launcher.save_directory(self.parse("--profile", self.root / "Other/../Import")))
+
+    def test_interactive_play_persists_each_import_without_touching_original(self):
+        source = self.root / "Seed"
+        source.mkdir()
+        (source / "slot").write_text("start")
+        opts = ["--game", self.game, "--source", self.source]
+        first = self.parse(*opts, "--profile", source, "--intro")
+        save = launcher.session_profile(first, self.root / "run1")
+        self.assertEqual((save / "slot").read_text(), "start")
+        (save / "slot").write_text("progress")
+        self.assertEqual((source / "slot").read_text(), "start")
+        second = self.parse(*opts, "--profile", source)
+        self.assertEqual(launcher.session_profile(second, self.root / "run2"), save)
+        self.assertEqual((save / "slot").read_text(), "progress")
+        fresh = launcher.session_profile(self.parse(*opts), self.root / "run3")
+        self.assertNotEqual(save, fresh)
+        self.assertEqual(list(fresh.iterdir()), [])
+        source.rename(self.root / "Removed")
+        self.assertEqual(launcher.session_profile(second, self.root / "run4"), save)
+
+    def test_save_ignores_partial_copy_and_refuses_symlinks(self):
+        seed = self.root / "Seed"
+        seed.mkdir()
+        opts = ["--source", self.source, "--game", self.game]
+        args = self.parse(*opts, "--profile", seed)
+        dest = launcher.save_directory(args)
+        with patch.object(launcher.shutil, "copytree", side_effect=OSError("interrupted")), self.assertRaises(OSError):
+            launcher.session_profile(args, self.root)
+        self.assertFalse(dest.exists())
+        self.assertEqual(list(dest.parent.iterdir()), [])
+        (seed / "escape").symlink_to(self.root)
+        with self.assertRaisesRegex(ValueError, "link"):
+            launcher.session_profile(args, self.root)
+        link = self.root / "Link"
+        link.symlink_to(seed)
+        with self.assertRaisesRegex(ValueError, "link"):
+            self.parse(*opts, "--profile", link)
+        dest.symlink_to(seed)
+        with self.assertRaisesRegex(ValueError, "link"):
+            launcher.session_profile(args, self.root)
+        dest.unlink()
+        dest.mkdir()
+        (dest / "escape").symlink_to(seed)
+        with self.assertRaisesRegex(ValueError, "link"):
+            launcher.session_profile(args, self.root)
+
+    def test_preparation_and_dev_runs_leave_progress_alone(self):
+        seed = self.root / "Seed"
+        seed.mkdir()
+        (seed / "slot").write_text("seed")
+        opts = ["--source", self.source, "--game", self.game, "--profile", seed]
+        for mode in ("--walk", "--benchmark", "--seconds=3", "--prepare-shaders"):
+            with self.subTest(mode=mode):
+                run = self.root / mode
+                run.mkdir()
+                args = self.parse(*opts, mode)
+                dest = launcher.session_profile(args, run)
+                self.assertEqual(dest, run / "profile")
+                if mode == "--prepare-shaders":
+                    self.assertEqual(list(dest.iterdir()), [])
+                else:
+                    self.assertEqual((dest / "slot").read_text(), "seed")
+                    self.assertIsNone(args.session.stop_reason(args.seconds - 1))
+                    self.assertIsNotNone(args.session.stop_reason(args.seconds))
+                self.assertFalse(launcher.save_directory(args).exists())
+
+    def test_session_output_paths_cannot_write_into_source_or_game(self):
+        prefix = self.source / "target/wineprefix-play"
+        (prefix / "drive_c").mkdir(parents=True)
+        (prefix / "system.reg").touch()
+        self.game.parent.mkdir()
+        alias = self.root / "alias"
+        alias.symlink_to(self.source)
+        for folder in (self.source, alias, self.game.parent):
+            for option in ("--cache", "--runs"):
+                args = self.parse("--game", self.game, "--source", self.source, option, folder)
+                with self.subTest(folder=folder, option=option), patch.object(launcher, "require_file"), \
+                        patch.object(launcher.subprocess, "check_output", side_effect=[launcher.WINMAC_REVISION, ""]), \
+                        self.assertRaisesRegex(ValueError, "outside"):
+                    launcher.configure(args)

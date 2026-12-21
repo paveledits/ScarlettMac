@@ -1,25 +1,33 @@
-> **Bring your own game files.** I don’t condone piracy. I share ScarlettMac to document progress in the emulation community. To test it, use your own legally obtained game files. This project provides no game executable, game data, saves, decryption keys or links to download games.
+> **Bring your own game files.** I don’t condone piracy. I share ScarlettMac to document progress in the emulation community. To play, use your own legally obtained game files. This project provides no game executable, game data, saves, decryption keys or links to download games.
 
-# ScarlettMac Direct Metal Preview
+# ScarlettMac Direct Metal
 
-ScarlettMac Direct Metal Preview integrates the WinMac Metal renderer with a launcher for Apple Silicon. Run it with your own compatible Xbox Series executable and its original data folder. [December 10 baseline](../docs/measurements/2026-12-10-direct-metal-preview.md) · [Source notices](SOURCE-NOTICES.md#direct-metal-preview)
+ScarlettMac Direct Metal integrates the WinMac Metal renderer with a launcher for Apple Silicon. Run it with your own compatible Xbox Series executable and its original data folder. [December 10 baseline](../docs/measurements/2026-12-10-direct-metal-preview.md) · [Source notices](SOURCE-NOTICES.md#direct-metal-preview)
 
-## Run ScarlettMac with WinMac v0.1.6
+## Run ScarlettMac 0.2.0
 
-The [root launcher](../scarlettmac.py) uses the [December 15 preset](../docs/measurements/2026-12-15-scarlettmac-prologue.md). It runs locally on Apple Silicon and needs a separately built WinMac runtime and your own compatible game files. The repository contains no game files, saves, Wine installation or renderer binary.
+The [ScarlettMac 0.2.0 launcher](../scarlettmac.py) uses WinMac 0.1.13 and the [December 20 Balanced preset](../docs/measurements/2026-12-20-scarlettmac-prologue.md). It runs locally on Apple Silicon and needs a separately built WinMac runtime and your own compatible game files. The repository contains no game files, saves, Wine installation or renderer binary.
+
+**Upgrading from 0.1.0?** Keep the old checkout. Build 0.1.13 in a new directory and choose it in Setup. The renderer and bridge must match. Select your executable and starting profile again. This version has its own settings and cache. The older launcher can still read its own settings.
+
+### Install from the app
+
+Open **Setup > Install runtime** with the prerequisites below. Review the download and installation prompt. Allow about an hour for the first build. Keep the launcher open. **Install log** shows the local output. After installation, select the game executable, optionally import an existing profile and choose **Save and check**.
+
+The app builds the pinned source at `~/Developer/WinMac-v0113`. If you already built that version, choose the source directory in Setup. Leave the bridge field empty to prefer the ScarlettMac overlay. If macOS prompts for access to Downloads or a removable volume, allow access to the files you selected.
 
 ### Build the runtime once
 
-Start in a ScarlettMac checkout. Use macOS 15 or later, arm64 Python 3.9 or later, Rosetta 2, Homebrew and the Xcode Command Line Tools. Download the [Game Porting Toolkit](https://developer.apple.com/games/game-porting-toolkit/) disk image required by the [pinned setup guide](https://github.com/sahib453/WinMac/blob/781f76d0846a614112e3ac1c46ef5de3cf1ca09b/README.md) and leave it in Downloads. The first build can take about an hour. The upstream script checks for 15 GB free, installs build dependencies and prepares its own Wine prefix.
+Start in a ScarlettMac checkout. Use macOS 15 or later, arm64 Python 3.9 or later, Rosetta 2, Homebrew and the Xcode Command Line Tools. Download the [Game Porting Toolkit 4.0 beta 3 or newer](https://developer.apple.com/games/game-porting-toolkit/) disk image required by the [pinned setup guide](https://github.com/sahib453/WinMac/blob/9f4adbb9ad80cb4bf98e7a32c2f9fc3ea7dedf98/README.md) and leave it in Downloads. The first build can take about an hour. The upstream script checks for 15 GB free, installs build dependencies and prepares its own Wine prefix.
 
 ```sh
-winmac_src="$HOME/Developer/WinMac-v016"
+winmac_src="$HOME/Developer/WinMac-v0113"
 mkdir -p "$HOME/Developer"
 git clone https://github.com/sahib453/WinMac.git "$winmac_src" &&
-git -C "$winmac_src" checkout --detach 781f76d0846a614112e3ac1c46ef5de3cf1ca09b &&
+git -C "$winmac_src" checkout --detach 9f4adbb9ad80cb4bf98e7a32c2f9fc3ea7dedf98 &&
 (
   cd "$winmac_src" &&
-  WINMAC_DIAGNOSTICS=1 WINMAC_SKIP_LAUNCHER_BUILD=1 ./setup.sh
+  WINMAC_SKIP_LAUNCHER_BUILD=1 ./setup.sh
 ) &&
 ./scripts/build-hud.sh "$winmac_src"
 ```
@@ -28,57 +36,50 @@ Keep the Git checkout. ScarlettMac checks its revision and reads the defaults fr
 
 ### Add the ScarlettMac window and graph to an existing build
 
-With the game closed, run `./scripts/build-hud.sh "$HOME/Developer/WinMac-v016"` from this repository. Substitute your pinned source directory. The script uses Homebrew's `/opt/homebrew/bin/x86_64-w64-mingw32-gcc`. For LLVM-MinGW set `SCARLETT_WINDOWS_CC` to the absolute path of `x86_64-w64-mingw32-clang` first.
+With the game closed, run `./scripts/build-hud.sh "$HOME/Developer/WinMac-v0113"` from this repository. Substitute your pinned source directory. The script uses Homebrew's `/opt/homebrew/bin/x86_64-w64-mingw32-gcc`. For LLVM-MinGW set `SCARLETT_WINDOWS_CC` to the absolute path of `x86_64-w64-mingw32-clang` first.
 
-Run the bridge build again after a panel update, even if you already have the earlier graph. The bridge embeds the [ScarlettMac logo](../assets/brand/scarlettmac.png) and needs no image files at launch. The script applies the [window patch](hud/bridge.patch) and [panel](hud/ScarlettHUD.h) to a temporary copy. The result goes in `target/scarlettmac-metal`. Your checkout and original `target/metal` bridge stay intact. New setups prefer the ScarlettMac bridge. If you saved paths earlier, choose the new directory under **Setup > Metal bridge** and click **Save and check**. You can also pass `--bridge "$HOME/Developer/WinMac-v016/target/scarlettmac-metal"` to try it for one session. A saved bridge path takes precedence over automatic selection.
+Run the bridge build again after a panel update, even if you already have the earlier graph. The bridge embeds the [ScarlettMac logo](../assets/brand/scarlettmac.png) and needs no image files at launch. The script applies the [window patch](hud/bridge.patch) and [panel](hud/ScarlettHUD.h) to a temporary copy. The result goes in `target/scarlettmac-metal`. Your checkout and original `target/metal` bridge stay intact. New setups prefer the ScarlettMac bridge. If you saved paths earlier, choose the new directory under **Setup > Metal bridge** and click **Save and check**. You can also pass `--bridge "$HOME/Developer/WinMac-v0113/target/scarlettmac-metal"` to try it for one session. A saved bridge path takes precedence over automatic selection.
 
 ### Build the Mac app
 
 From this repository run `./script/build_and_run.sh`. The script compiles and opens a locally signed arm64 app at `.build/ScarlettMac.app`. Use `./script/build_and_run.sh --build` to build without opening. Copy the app to Applications to keep it in the Dock. Rebuild and replace your copy after updating the launcher.
 
-The app shares its path settings with the command line. In **Setup**, choose the runtime checkout, game executable and optional profile. Leave the bridge unset for automatic selection. If macOS asks, allow access to the volume holding these files. Choose **Interactive** for manual play or **Timed walk** for the scripted test. **Runs** opens the session folder. Use **Stop session** before quitting during play.
+The app shares its paths with the command line. It remembers your display, controller, overlay and Auto Return choices when you quit. Use **Stop session** after saving in the game and waiting for writes to finish. **Logs** opens session details and **Saves** opens the active local profile.
 
 ### Game window icon
 
-The updated bridge titles the game window **Grand Theft Auto VI | ScarlettMac**. It requests **Grand Theft Auto VI** for that process in the Dock. This uses an optional, undocumented macOS LaunchServices call. If it is unavailable, the Dock may still say Wine. Other Wine sessions and the ScarlettMac launcher keep their own names.
-
-To give the game its own Dock and title bar icon, save a square PNG locally and start a new session. The launcher and the in-game panel keep the ScarlettMac logo. The bridge fits the image inside the tile without stretching it. Move the PNG out of the settings folder to restore the default icon.
-
-```sh
-mkdir -p "$HOME/Library/Application Support/ScarlettMac"
-cp -i "/path/to/your/icon.png" "$HOME/Library/Application Support/ScarlettMac/game-icon.png"
-```
+The ScarlettMac bridge uses the palm icon in the Dock, window and performance panel. For the matching game, the title reads **Grand Theft Auto VI | ScarlettMac**. The Dock may still show Wine if macOS cannot update the name of the game process.
 
 ### Discord Rich Presence
 
 1. Open Discord desktop on your Mac and choose who can see your activity.
 2. In ScarlettMac, turn on **Setup > Discord Rich Presence**. Leave the custom ID blank for the shared ScarlettMac card with the GTA VI logo. Click **Save and check**.
-3. Choose **Interactive > Play game**. To stop sharing on future launches, turn the switch off and save. In Terminal, `--discord` shares just that session.
+3. Choose **Play game**. To stop sharing on future launches, turn the switch off and save. In Terminal, `--discord` shares just that session.
 
-Sharing starts when the updated bridge identifies the Grand Theft Auto VI window. The launcher sends the title, `PLaying GTA 6 on mac using scarlettmac`, a start time and the shared artwork key through [Discord's local RPC connection](https://docs.discord.com/developers/topics/rpc). Discord hosts the logo. Your local Dock icon stays on your Mac. ScarlettMac sends no screenshots, paths or saves. It asks Discord to clear the activity when play ends. [Discord controls the profile display](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence). Setup checks, controller tests and benchmarks never share activity. If Discord is closed, you can keep playing.
+Sharing starts when the updated bridge identifies the Grand Theft Auto VI window. The launcher sends the title, `PLaying GTA 6 on mac using scarlettmac`, a start time and the shared artwork key through [Discord's local RPC connection](https://docs.discord.com/developers/topics/rpc). Discord hosts the logo. Your local Dock icon stays on your Mac. ScarlettMac sends no screenshots, paths or saves. It asks Discord to clear the activity when play ends. [Discord controls the profile display](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence). Setup and shader preparation never share activity. If Discord is closed, you can keep playing.
 
 Sharing defaults to off on new installations. The app preserves earlier opt-ins. If you use a different public [Application ID](https://discord.com/developers/applications), Discord uses that application's own branding. Never enter a token or secret.
 
 ### Save your paths
 
-From the ScarlettMac repository root, replace the example executable path. Add `--profile "/path/to/your/profile"` to start each run from a copy of an existing profile. Without one, each run starts with a fresh profile.
+From the ScarlettMac repository root, replace the example executable path. Add `--profile "/path/to/your/profile"` to import a profile on first use. Leaving it out creates a separate, initially empty save folder. The same game and import paths reuse your progress across launches.
 
 ```sh
 python3 scarlettmac.py --save-paths \
-  --source "$HOME/Developer/WinMac-v016" \
+  --source "$HOME/Developer/WinMac-v0113" \
   --game "/path/to/your/game.exe"
 ```
 
-This checks the local installation and saves paths in `~/Library/Application Support/ScarlettMac/direct-metal-v016.json`. It exits without launching. If it prints `Saved local paths` and then stops on a memory warning, rerun `python3 scarlettmac.py --check` after pressure drops. Repeat the setup command with all your desired paths to replace them. Supplying `--source` ignores existing saved paths. Other path options override individual settings for one session.
+This checks the local installation and saves paths in `~/Library/Application Support/ScarlettMac/direct-metal-v0113.json`. It exits without launching. If it prints `Saved local paths` and then stops on a memory warning, rerun `python3 scarlettmac.py --check` after pressure drops. Repeat the setup command with all your desired paths to replace them. Supplying `--source` ignores existing saved paths. Other path options override individual settings for one session.
 
-The default paths use `target/scarlettmac-metal` if built, otherwise `target/metal`, plus `target/wine-cx`, `target/wineprefix-play` and the release renderer in `target/x86_64-pc-windows-gnullvm/release`. Custom builds can pass `--bridge`, `--wine`, `--wineprefix`, `--msc` and `--renderer`. For LLVM-MinGW builds that import `libunwind.dll`, place it beside the renderer or specify `--libunwind`. The measured run used a custom LLVM-MinGW build and CrossOver Wine. The upstream build procedure uses its own Wine installation.
+The default paths use `target/scarlettmac-metal` if built, otherwise `target/metal`, plus `target/wine-cx`, `target/wineprefix-play` and the release renderer in `target/x86_64-pc-windows-gnullvm/release`. Custom builds can pass `--bridge`, `--wine`, `--wineprefix`, `--msc` and `--renderer`. For LLVM-MinGW builds that import `libunwind.dll`, place it beside the renderer or specify `--libunwind`. The measured run used a release build, CrossOver Wine and the Apple converter from CrossOver Preview. The upstream build procedure uses its own Wine installation.
 
 | Path option | What to select |
 | --- | --- |
 | `--source` | Pinned runtime checkout |
 | `--game` | Your game executable |
-| `--profile` | Starting profile to copy for each session |
-| `--runs` | Folder for logs and session profiles |
+| `--profile` | Optional starting profile to import once |
+| `--runs` | Folder for session logs |
 | `--cache` | Existing shader cache directory |
 | `--bridge` | Directory containing both Metal bridge builds |
 | `--wine` | Wine loader in `lib/wine/x86_64-unix` |
@@ -89,29 +90,34 @@ The default paths use `target/scarlettmac-metal` if built, otherwise `target/met
 
 ### Controller setup
 
-Build the latest bridge even if you already use the overlay. It includes the XInput test program. Connect the controller to macOS, choose **Interactive**, select your **Controller** profile and click **Test**. A button press, stick movement or trigger squeeze above the dead zone should end the check immediately. You can also run `python3 scarlettmac.py --controller ps5 --test-controller` after saving your paths. Replace `ps5` with `auto`, `ps4`, `ps3` or `xbox`. The test needs the configured runtime but starts no game. Exit 0 means connected, including idle. Exit 2 from the probe means no controller or a disconnect.
+Connect your controller before choosing **Play game**. Select the matching profile or leave **Auto** selected. Switch to **Keys** to ignore physical controllers. The [controls table](../README.md#controls) lists the keyboard alternatives.
 
-**Auto** uses your existing Wine settings. Physical pads and the keyboard feed one player. **Keys** ignores physical controllers. Timed walks and benchmarks ignore physical pads to keep scripted inputs repeatable. The Xbox and PlayStation profiles also request matching prompts on supported game builds. Connect a compatible controller using the [PlayStation](https://support.apple.com/en-us/111100) or [Xbox](https://support.apple.com/en-us/111101) instructions. PS3 is an experimental SDL2 profile for USB, outside Apple's published list. It depends on the Mac and the SDL driver recognizing your device.
+**Auto** uses your existing Wine settings. Physical pads and the keyboard feed one player. **Keys** ignores physical controllers. The Xbox and PlayStation profiles also request matching prompts on supported game builds. Connect a compatible controller using the [PlayStation](https://support.apple.com/en-us/111100) or [Xbox](https://support.apple.com/en-us/111101) instructions. PS3 is an experimental SDL2 profile for USB, outside Apple's published list. It depends on the Mac and the SDL driver recognizing your device.
 
-**Use a dedicated Wine prefix.** The first Test or Play with a PS profile enables SDL2 routing for that prefix by setting the Wine bus DWORD `DisableHidraw` to `1` only if absent. This affects all devices in that prefix and persists after quitting. An existing conflicting setting is preserved and stops the PS profile. Auto and Xbox leave the prefix setting alone. To undo a setting ScarlettMac added, close the session and remove only that value under `HKEY_LOCAL_MACHINE\System\CurrentControlSet\Services\winebus` in the dedicated prefix using Wine's Registry Editor. [Runtime controller details](https://github.com/sahib453/WinMac/blob/781f76d0846a614112e3ac1c46ef5de3cf1ca09b/docs/macos.md#game-controllers)
+**Use a dedicated Wine prefix.** The first Play with a PS profile enables SDL2 routing for that prefix by setting the Wine bus DWORD `DisableHidraw` to `1` only if absent. This affects all devices in that prefix and persists after quitting. An existing conflicting setting is preserved and stops the PS profile. Auto and Xbox leave the prefix setting alone. To undo a setting ScarlettMac added, close the session and remove only that value under `HKEY_LOCAL_MACHINE\System\CurrentControlSet\Services\winebus` in the dedicated prefix using Wine's Registry Editor. [Runtime controller details](https://github.com/sahib453/WinMac/blob/9f4adbb9ad80cb4bf98e7a32c2f9fc3ea7dedf98/docs/macos.md#game-controllers)
 
-If Test reports no controller, check the connection in macOS, close the Wine session and try again. If the probe is missing, rebuild the bridge and select `target/scarlettmac-metal` in Setup. If the controller connects but reads at rest, try pressing a face button during the next check. An input at the probe confirms XInput received it. Verify movement in the game separately.
+### First launch
 
-### Play or repeat the walk
+Once ScarlettMac says **Ready to play**, choose **Prepare shaders** before starting GTA VI with an empty cache. This reads your local `shaders.rpf` and can take several minutes. It uses the same disk and memory checks as gameplay. You can stop and rerun it. Look in **Logs** for the translation summary and unsupported shaders. A prepared cache can still need pipeline compilation during play.
+
+For hands-on play choose **Play game**. Click the game window and press Return at the account prompt, which can look dark. To confirm the intro prompts automatically with a Prologue profile, turn on **Auto Return during intro** before Play. It sends seven confirmations through second 146. Leave this off when choosing an account manually. It never moves the character.
+
+If memory is low, **Play when ready** checks again every three seconds for up to three minutes. **Cancel launch** stops the wait. The launcher leaves other applications open.
+
+### Play and save
 
 | Command | What happens |
 | --- | --- |
 | `python3 scarlettmac.py --check` | Check paths and current system headroom without starting the game. |
 | `python3 scarlettmac.py` | Play with no timer or scripted input. Press Return to confirm, move with WASD and turn the camera with IJKL. |
+| `python3 scarlettmac.py --prepare-shaders` | Warm the GTA VI shader cache without launching gameplay. |
+| `python3 scarlettmac.py --intro` | Confirm startup prompts on a timer, then play without a time limit. |
+| `python3 scarlettmac.py --wait-for-memory` | Allow up to three minutes for memory to recover at launch. |
 | `python3 scarlettmac.py --hud graph` | Show eight seconds of FPS and frame times. This is the default with the ScarlettMac bridge. |
 | `python3 scarlettmac.py --hud compact` | Show FPS and frame time on a single line. |
 | `python3 scarlettmac.py --hud off` | Hide the panel for a clean recording. The title bar still identifies ScarlettMac. |
-| `python3 scarlettmac.py --hud original` | Use the original counter. Older bridges use this for Graph and Compact as well. |
-| `python3 scarlettmac.py --walk` | Run the 287-second Prologue test, including startup, using the selected profile. |
-| `python3 scarlettmac.py --benchmark` | Run the 380-second camera and movement sequence. |
-| `python3 scarlettmac.py --seconds 60` | Limit a session to 60 seconds including startup. |
+| `python3 scarlettmac.py --hud original` | Use the original counter. The matching stock bridge falls back to this for Graph and Compact. |
 | `python3 scarlettmac.py --controller xbox` | Combine the keyboard and gamepads with Xbox prompts. |
-| `python3 scarlettmac.py --controller ps4 --test-controller` | Check a PS4 controller without launching the game. |
 | `python3 scarlettmac.py --discord` | Share this interactive session with the ScarlettMac card and GTA VI logo. |
 | `python3 scarlettmac.py --discord-id APP_ID` | Share using a different Discord application's public numeric ID. |
 | `python3 scarlettmac.py --resolution 936p` | Choose 1664 × 936 output. The default is 720p. |
@@ -126,13 +132,15 @@ If Test reports no controller, check the connection in macOS, close the Wine ses
 
 The [panel](../README.md#live-performance-panel) updates five times a second when frames arrive. It samples up to half a second for the live FPS and uses individual frame intervals from the last eight seconds for P95 and MAX. The line caps at 60 FPS and the bars at 100 ms. Numeric readouts continue beyond the graph scales. Gaps in the line indicate missing samples. MTL reports the device’s allocated size in GiB.
 
-The Series S preset uses Balanced temporal MetalFX with 720p output, a 60 Hz clock and frame generation off. It omits two fine texture levels where supported, stores shader containers on disk and retains up to 128 MiB of mip data. The governor starts evicting unused resources at 5.625 GiB, one sixteenth below its 6 GiB budget. Total process memory can exceed that budget.
+ScarlettMac clears inherited WINMAC_ overrides for this preset. Use the launcher options above to change settings. The Series S preset uses Balanced temporal MetalFX with 720p output, a 60 Hz clock and frame generation off. It omits two fine texture levels where supported, stores shader containers on disk and retains up to 128 MiB of mip data. The governor starts evicting unused resources at 5.625 GiB, one sixteenth below its 6 GiB budget. Total process memory can exceed that budget.
 
-The default cache is `~/Library/Caches/ScarlettMac/direct-metal-v016`. Use `--cache` with an existing directory to choose another volume. Keep the cache and run folders outside the game directory. Each run creates a profile under `~/ScarlettMac Direct Metal Runs` unless you specify `--runs`. To continue from that run, pass its `profile` folder with `--profile`.
+The default cache is `~/Library/Caches/ScarlettMac/direct-metal-v0113`. Use `--cache` with an existing directory to choose another volume. Keep cache and session folders outside the game and runtime source folders. Session logs default to `~/ScarlettMac Direct Metal Runs`. Logs can include private paths.
+
+Saves live under `~/Library/Application Support/ScarlettMac/Saves`. **Saves** in the app or `python3 scarlettmac.py --show-saves` points to the current folder. The game controls when it saves. Changing the executable or import path selects a different folder. Return to the original paths to select the earlier saves.
 
 Launch requires normal macOS memory pressure, a memory-free reading of at least 58%, 13.4 GiB available on the startup volume and 1 GiB free on the cache volume. A persistent memory warning stops the preset after 10 seconds. The hard memory and disk limits remain active.
 
-The walk sends timed inputs, starting movement at 158 seconds. It summarizes complete renderer intervals starting at 160 seconds in `replay.txt`. Verify that gameplay is visible before using that summary. Slow loading can leave the camera on a black screen while the frame counter advances. Keep `game.log`, `settings.txt`, `memory.tsv` and `outcome.txt` local. They can include private paths.
+[Performance measurements](../docs/measurements/2026-12-20-scarlettmac-prologue.md) · [Developer workflow](../docs/runbook.md)
 
 ## December 12 gameplay settings
 

@@ -1,51 +1,73 @@
 --- a/tools/macos/metal-bridge.sh
 +++ b/tools/macos/metal-bridge.sh
-@@ -751,4 +751,5 @@
+@@ -731,4 +731,5 @@
  static CAMetalLayer *layer;
  static void *metal_view;
 +#include "ScarlettHUD.h"
 
  // WINMAC_METAL_RETINA=1 (off unless set). The backing scale of the screen the layer's window
-@@ -779,4 +780,6 @@
-         if (mfx_fg_enabled && layer.maximumDrawableCount < 3)
-             layer.maximumDrawableCount = 3;
-+        NSView *gameView = (__bridge NSView *)metal_view;
-+        if ([gameView isKindOfClass:[NSView class]]) smAttach(gameView);
-         CGSize points = layer.bounds.size;
-         CGFloat scale = window_scale();
-@@ -1516,4 +1519,8 @@
-     }
-
-+    if (smStyle() == SMGraph || smStyle() == SMCompact) {
-+        smSample(now, disp_fps, disp_ms, disp_cpu, disp_ram_gb, compiling, pipes_left, bar_frac);
-+        return;
-+    }
-     memset(hud, 0, sizeof(*hud));
-     const char *rows[4] = { row0, row1, row2, row3 };
-@@ -2071,4 +2078,5 @@
+@@ -765,4 +766,6 @@
+     sync_arm64_metal_view(metal_view);
+ #endif
++    NSView *gameView = (__bridge NSView *)metal_view;
++    if ([gameView isKindOfClass:[NSView class]]) smAttach(gameView);
+     CGSize points = layer.bounds.size;
+     hud_window_points = points;
+@@ -1715,4 +1718,5 @@
              fps_overlay_on = a->value == 2 ? fps_overlay_env() : a->value != 0;
              a->value = fps_overlay_on;
 +            if (!fps_overlay_on) dispatch_async(dispatch_get_main_queue(), ^{ smPanel.hidden = YES; });
              a->ok = 1;
          } else if (a->op == 2 && a->slot == 2) {
-@@ -2747,12 +2755,14 @@
+@@ -2827,7 +2831,6 @@
              }
          }
 -        if (fps_overlay_enabled() && fps_hud_pipeline) {
-+        if (fps_overlay_enabled() && fps_hud_pipeline && smStyle() != SMOff) {
-             struct fps_hud_uniform hud;
-             fill_fps_hud(&hud, (float)viewport.width, (float)viewport.height, mfx_fg_enabled && mfx_fg_ok);
--            fg_hud_last = hud; fg_hud_saved = 1;
--            [encoder setRenderPipelineState:fps_hud_pipeline];
--            [encoder setVertexBytes:&hud length:sizeof(hud) atIndex:0];
--            [encoder setFragmentBytes:&hud length:sizeof(hud) atIndex:0];
--            [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
-+            if (smStyle() == SMOriginal) {
-+                fg_hud_last = hud; fg_hud_saved = 1;
-+                [encoder setRenderPipelineState:fps_hud_pipeline];
-+                [encoder setVertexBytes:&hud length:sizeof(hud) atIndex:0];
-+                [encoder setFragmentBytes:&hud length:sizeof(hud) atIndex:0];
-+                [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
-+            }
+-            struct fps_hud_uniform hud;
+-            fill_fps_hud(&hud, mfx_fg_enabled && mfx_fg_ok);
++        struct fps_hud_uniform hud;
++        if (fps_overlay_enabled() && fps_hud_pipeline && fill_fps_hud(&hud, mfx_fg_enabled && mfx_fg_ok)) {
+             fit_fps_hud(&hud, target.width, target.height, viewport.width, viewport.height);
+             fg_hud_last = hud; fg_hud_saved = 1;
+--- a/tools/metal/bridge/layer-hud.h
++++ b/tools/metal/bridge/layer-hud.h
+@@ -49,6 +49,4 @@
+                 const char *ds = getenv("WINMAC_METAL_DISPLAY_SYNC");
+                 if (ds && strcmp(ds, "0") == 0) layer.displaySyncEnabled = NO;
+-                NSView *metal = (__bridge NSView *)metal_view;
+-                if ([metal isKindOfClass:[NSView class]]) install_left_title(metal.window);
+ #if defined(__aarch64__)
+                 sync_arm64_metal_view(metal_view);
+@@ -408,5 +406,5 @@
+
+ // The counter of a real frame. `fg_armed`: frame generation is on and this Mac has it (whether or not it made frames).
+-static void fill_fps_hud(struct fps_hud_uniform *hud, int fg_armed)
++static BOOL fill_fps_hud(struct fps_hud_uniform *hud, int fg_armed)
+ {
+     static u64 ts[64];
+@@ -565,4 +563,8 @@
+     }
+
++    if (smStyle() != SMOriginal) {
++        if (smStyle() != SMOff) smSample(now, disp_fps, disp_ms, disp_cpu, disp_ram_gb, compiling, pipes_left, bar_frac);
++        return NO;
++    }
+     memset(hud, 0, sizeof(*hud));
+     const char *rows[4] = { row0, row1, row2, row3 };
+@@ -617,3 +619,4 @@
+         hud->color[0] = 1.00f; hud->color[1] = 0.38f; hud->color[2] = 0.35f; hud->color[3] = 1.0f;
+     }
++    return YES;
+ }
+--- a/tools/metal/bridge/mtl4-fx.h
++++ b/tools/metal/bridge/mtl4-fx.h
+@@ -1218,7 +1218,6 @@
          }
-         draw_panels(encoder, viewport);
+     }
+-    if (fps_overlay_enabled() && fps_hud_pipeline) {
+-        struct fps_hud_uniform hud;
+-        fill_fps_hud(&hud, mfx_fg_enabled && mfx_fg_ok);
++    struct fps_hud_uniform hud;
++    if (fps_overlay_enabled() && fps_hud_pipeline && fill_fps_hud(&hud, mfx_fg_enabled && mfx_fg_ok)) {
+         fit_fps_hud(&hud, target.width, target.height, viewport.width, viewport.height);
+         fg_hud_last = hud;

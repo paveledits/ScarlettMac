@@ -40,4 +40,4 @@ All runs used the same scripted keyboard sequence for early input. The sessions 
 WINMAC_KEYS=20:Enter,35:Enter,55:Enter:1,62:Enter:5,71:Enter:5,80:S:3,84:L:3,88:W:3,93:J:3,100:D:3,106:L:3,112:W:5,121:J:3
 ```
 
-The sequence above was specific to these tests. [Repeat the standard timed walk](../../README.md#repeat-the-walk) for a longer comparison.
+The sequence above was specific to these tests. [Repeat the standard timed walk](../runbook.md#scarlettmac-direct-metal-gameplay) for a longer comparison.

@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 import ctypes
 import fcntl
+import hashlib
 import json
 import os
 import platform
@@ -17,13 +18,15 @@ import tempfile
 import time
 
 
-NAME = "ScarlettMac Direct Metal Preview"
+NAME = "ScarlettMac Direct Metal"
 UPSTREAM = "3dda22994ee76490dfd13c82a38aae094c140c37"
-V016 = "781f76d0846a614112e3ac1c46ef5de3cf1ca09b"
-CONFIG = Path.home() / "Library/Application Support/ScarlettMac/direct-metal-v016.json"
+WINMAC_REVISION = "9f4adbb9ad80cb4bf98e7a32c2f9fc3ea7dedf98"
+CONFIG = Path.home() / "Library/Application Support/ScarlettMac/direct-metal-v0113.json"
+INTRO = "20:Enter,35:Enter,55:Enter:1,75:Enter:1,95:Enter:1,118:Enter:1,146:Enter:1"
 PATHS = ("source", "game", "wineprefix", "bridge", "msc", "wine", "renderer", "libunwind", "profile", "runs", "cache")
 GIB = 2 ** 30
 STARTUP_DISK = Path("/System/Volumes/Data")
+MIN_FREE_PERCENT = 58
 SANDBOX = (
     '(version 1)(allow default)(deny network-outbound (remote ip))'
     '(deny file-write* (require-all (subpath (param "TITLE_DIR"))'
@@ -52,7 +55,7 @@ def save_paths(args):
 
 def branded_bridge(path):
     marker = path / "ScarlettMac.hud"
-    return marker.is_file() and marker.read_text().strip() == V016
+    return marker.is_file() and marker.read_text().strip() == WINMAC_REVISION
 
 
 def parse_args(legacy=False):
@@ -66,7 +69,8 @@ def parse_args(legacy=False):
                             default=os.getenv("SCARLETT_HUD", "graph"), help="Choose the in-game stats panel.")
         parser.add_argument("--controller", choices=("auto", "xbox", "ps5", "ps4", "ps3", "keyboard"), default="auto",
                             help="Choose an input profile. PS profiles enable SDL in the dedicated Wine prefix if unset.")
-        parser.add_argument("--test-controller", action="store_true", help="Check XInput for 12 seconds without starting the game.")
+        parser.add_argument("--show-saves", action="store_true", help="Print the save directory without launching or writing files.")
+        parser.add_argument("--wait-for-memory", action="store_true", help="Wait up to three minutes for launch memory before starting.")
         discord = parser.add_mutually_exclusive_group()
         discord.add_argument("--discord", action="store_true", help="Share interactive play through ScarlettMac on Discord.")
         discord.add_argument("--discord-id", metavar="APP_ID", help="Share through a custom Discord application instead.")
@@ -77,38 +81,47 @@ def parse_args(legacy=False):
     parser.add_argument("--wine", type=Path, help="x86-64 Wine loader, defaults to source/target/wine-cx/lib/wine/x86_64-unix/wine.")
     parser.add_argument("--renderer", type=Path, help="Release WinMac executable.")
     parser.add_argument("--libunwind", type=Path, help="x86-64 libunwind.dll, defaults to the renderer directory.")
-    parser.add_argument("--profile", type=Path, help="Directory to copy into the run as its title profile.")
-    parser.add_argument("--runs", type=Path, help="Parent directory for logs and separate session profiles.")
+    parser.add_argument("--profile", type=Path, help="Optional initial save folder. Copied once per game and profile.")
+    parser.add_argument("--runs", type=Path, help="Parent directory for session logs.")
     parser.add_argument("--cache", type=Path, help="Existing shader cache directory to reuse.")
-    parser.add_argument("--seconds", type=int, help="Stop a benchmark after this many seconds. Interactive mode has no timer.")
     parser.add_argument("--resolution", choices=("720p", "936p"), help="Choose the MetalFX output size.")
     parser.add_argument("--frame-hz", choices=("30", "40", "60"), help="Set the renderer clock in Hz. The Balanced preset uses 60 Hz.")
     parser.add_argument("--upscaler", choices=("temporal", "spatial"), help="Select a MetalFX upscaler without frame generation.")
-    parser.add_argument("--lighter-textures", action="store_true", help="Omit one texture level where supported. The v0.1.6 preset omits two.")
+    parser.add_argument("--lighter-textures", action="store_true", help="Omit one texture level where supported. The v0.1.13 preset omits two.")
     parser.add_argument("--native-sampling", action="store_true", help="Let Metal handle texture sampling bias in compute shaders. Rebuilds the shader cache on first use.")
-    replay = parser.add_mutually_exclusive_group()
-    replay.add_argument("--benchmark", action="store_true", help="Replay the Prologue with scripted camera and movement for 380 seconds.")
-    replay.add_argument("--walk", action="store_true", help="Run the 287-second Prologue movement and camera test.")
     parser.add_argument("--lighting", choices=("default", "compute"), default="default", help="Try the title's ray programs in compute mode.")
     parser.add_argument("--warning-grace", type=int, metavar="SECONDS", help="Seconds to let warning-level memory pressure recover (0 to 30).")
     parser.add_argument("--check", action="store_true", help="Check the configured files and host headroom without launching.")
+    modes = parser.add_mutually_exclusive_group()
+    if not legacy:
+        modes.add_argument("--intro", action="store_true", help="Send timed Return presses through 146s, then leave control to you.")
+        modes.add_argument("--prepare-shaders", action="store_true", help="Warm the local cache from shaders.rpf without starting gameplay.")
+    parser.set_defaults(show_saves=False, save_paths=False, wait_for_memory=False, intro=False, prepare_shaders=False,
+                        discord=False, discord_id=None, session=None)
+    extension = None
+    if Path(__file__).with_name("scarlett_dev.py").is_file():
+        import scarlett_dev as extension
+        extension.add_options(parser, modes, legacy)
     args = parser.parse_args()
-    if not legacy and args.discord:
+    args.current = not legacy
+    if extension:
+        extension.configure(args, parser, INTRO)
+    if (args.intro or args.prepare_shaders) and (args.check or args.save_paths or args.session):
+        parser.error("Choose either an interactive intro, shader preparation or a check.")
+    if args.show_saves and (args.intro or args.prepare_shaders or args.check or args.save_paths or args.session):
+        parser.error("--show-saves only prints the active save directory.")
+    if args.wait_for_memory and (args.check or args.save_paths or args.show_saves):
+        parser.error("--wait-for-memory needs a game launch.")
+    if args.discord:
         from scarlett_presence import SCARLETTMAC_ID
         args.discord_id = SCARLETTMAC_ID
-    if not legacy and args.discord_id is not None:
+    if args.discord_id is not None:
         if not re.fullmatch(r"[1-9][0-9]{16,19}", args.discord_id) or int(args.discord_id) >= 2 ** 64:
             parser.error("--discord-id needs the public numeric Discord Application ID.")
-        if args.test_controller or args.walk or args.benchmark or args.check or args.save_paths or args.seconds is not None:
+        if args.session or args.check or args.save_paths or args.prepare_shaders or args.show_saves:
             parser.error("Discord Rich Presence is only available during interactive play.")
-    if not legacy and args.test_controller and (args.controller == "keyboard" or args.walk or args.benchmark
-                                                or args.check or args.save_paths or args.seconds is not None):
-        parser.error("--test-controller requires a gamepad profile and cannot run with setup or replay options.")
-    args.v016 = not legacy
-    args.revision = UPSTREAM if legacy else V016
-    if legacy:
-        args.save_paths = False
-    else:
+    args.revision = UPSTREAM if legacy else WINMAC_REVISION
+    if not legacy:
         if not args.save_paths and args.source is None and CONFIG.is_file():
             for key, value in read_paths().items():
                 if getattr(args, key) is None:
@@ -118,6 +131,12 @@ def parse_args(legacy=False):
         args.render_scale = args.render_scale or "balanced"
         args.upscaler = args.upscaler or "temporal"
         args.frame_hz = args.frame_hz or "60"
+    if args.profile and args.profile.expanduser().is_symlink():
+        raise ValueError("Choose the original profile directory instead of a symbolic link.")
+    if args.show_saves and args.game:
+        args.game = args.game.expanduser().resolve()
+        args.profile = args.profile.expanduser().resolve() if args.profile else None
+        return args
     if not args.source or not args.game:
         parser.error("First run requires --source /path/to/WinMac and --game /path/to/game.exe. "
                      "See runtime-preview/DIRECT-METAL.md.")
@@ -130,13 +149,9 @@ def parse_args(legacy=False):
         custom = target / "scarlettmac-metal"
         args.bridge = custom if branded_bridge(custom) else target / "metal"
     if not legacy and not args.cache:
-        args.cache = Path.home() / "Library/Caches/ScarlettMac/direct-metal-v016"
-    if (args.benchmark or args.walk) and args.seconds is None:
-        args.seconds = 287 if args.walk else 380
-    if args.seconds is not None and args.seconds < 1:
-        parser.error("--seconds must be positive.")
+        args.cache = Path.home() / "Library/Caches/ScarlettMac/direct-metal-v0113"
     if args.warning_grace is None:
-        args.warning_grace = 10 if args.v016 or args.seconds is None else 1
+        args.warning_grace = 10
     if not 0 <= args.warning_grace <= 30:
         parser.error("--warning-grace must be between 0 and 30.")
     for name, value in vars(args).items():
@@ -151,11 +166,19 @@ def require_file(path, executable=False):
         raise ValueError(f"Required {'executable' if executable else 'file'} is missing: {path}")
 
 
+def gta_title(game):
+    try:
+        with game.with_name("MicrosoftGame.Config").open("rb") as f:
+            return b'DefaultDisplayName="Grand Theft Auto VI"' in f.read(65536)
+    except OSError:
+        return game.name.lower() == "game_scarlett_master.exe" and game.with_name("shaders.rpf").is_file()
+
+
 def configure(args):
     head = subprocess.check_output(["git", "-C", args.source, "rev-parse", "--verify", "HEAD"], text=True).strip()
     expected = args.revision
     if head != expected:
-        raise ValueError(f"WinMac checkout must be at {expected}; found {head}.")
+        raise ValueError(f"Select the WinMac checkout at {expected[:12]} in Setup. Found {head[:12]}.")
     defaults = subprocess.check_output(
         ["git", "-C", args.source, "show", f"{expected}:tools/macos/play-main-mac.sh"], text=True
     )
@@ -171,10 +194,16 @@ def configure(args):
     args.msc = args.msc or wine_root / "lib/external/D3DMetal.framework/Versions/A/Resources/libmetalirconverter.dylib"
     args.renderer = args.renderer or args.source / "target/x86_64-pc-windows-gnullvm/release/winmac.exe"
     unwind = args.renderer.with_name("libunwind.dll")
-    if args.libunwind or unwind.exists() or not args.v016:
+    if args.libunwind or unwind.exists() or not args.current:
         args.libunwind = args.libunwind or unwind
         require_file(args.libunwind)
     args.dll = args.bridge / "x86_64-windows/winmac_metal.dll"
+    if args.current:
+        if (args.bridge / "ScarlettMac.hud").exists() and not branded_bridge(args.bridge):
+            raise ValueError("This bridge is for a different version. Rebuild with scripts/build-hud.sh for WinMac 0.1.13.")
+        require_file(args.bridge / "x86_64-unix/winmac-msc-worker", executable=True)
+    if args.prepare_shaders:
+        require_file(args.game.with_name("shaders.rpf"))
     for path in (args.wine, args.wineserver, Path("/usr/bin/sandbox-exec")):
         require_file(path, executable=True)
     for path in (args.renderer, args.dll, args.msc, args.game, args.bridge / "x86_64-unix/winmac_metal.so"):
@@ -183,21 +212,31 @@ def configure(args):
         raise ValueError(f"--wineprefix needs a dedicated initialized Wine prefix: {args.wineprefix}")
     if args.runs.exists() and not args.runs.is_dir():
         raise ValueError(f"--runs is not a directory: {args.runs}")
-    if args.profile is not None and not args.profile.is_dir():
-        raise ValueError(f"--profile is not a directory: {args.profile}")
+    if args.profile and not args.profile.is_dir():
+        if args.session or not args.current or not save_directory(args).is_dir():
+            raise ValueError(f"--profile is not a directory: {args.profile}")
     if args.game.is_relative_to(args.wineprefix):
         raise ValueError("The title executable cannot be inside the writable Wine prefix.")
     if any(path is not None and path.is_relative_to(args.game.parent) for path in (args.runs, args.cache)):
         raise ValueError("The runs and cache must be outside the title directory.")
-    if args.profile is not None and args.runs.is_relative_to(args.profile):
-        raise ValueError("The runs directory must be outside the input profile.")
+    if any(path is not None and path.is_relative_to(args.source) for path in (args.runs, args.cache)):
+        raise ValueError("The runs and cache must be outside the WinMac checkout.")
+    if args.profile and any(path and path.is_relative_to(args.profile) for path in (args.runs, args.cache)):
+        raise ValueError("The runs and cache must be outside the input profile.")
     if args.cache and not args.cache.is_dir():
-        if args.cache != (Path.home() / "Library/Caches/ScarlettMac/direct-metal-v016").resolve():
+        if args.cache != (Path.home() / "Library/Caches/ScarlettMac/direct-metal-v0113").resolve():
             raise ValueError(f"--cache is not an existing directory: {args.cache}")
         args.cache.mkdir(mode=0o700, parents=True, exist_ok=True)
     env = os.environ.copy()
-    if args.v016:
-        env.update(WINMAC_METAL_BUDGET_GB="6", WINMAC_METAL_GOVERNOR="1",
+    if args.current:
+        for key in list(env):
+            if key.startswith("WINMAC_"):
+                del env[key]
+        ram = os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / GIB
+        env.update(WINMAC_DSTORAGE_MEMCACHE_MB="1024" if ram >= 24 else "512" if ram >= 16 else "256",
+                   WINMAC_DRAIN_BEFORE="4fb41636:cut", WINMAC_ONE_PAD="1", WINMAC_FSR4="0",
+                   WINMAC_METALFX_FG_EXPLICIT="1", WINMAC_METALFX_FG_SPACING="0", WINMAC_METALFX_FG_CLEAN_EXPLICIT="",
+                   WINMAC_METAL_BUDGET_GB="6", WINMAC_METAL_GOVERNOR="1",
                    WINMAC_METAL_GOVERNOR_GB="6", WINMAC_METAL_TEX_MIP_DROP="2",
                    WINMAC_SPILL_SHADERS="1", WINMAC_KEPT_MIPS_MB="128", WINMAC_KEYS="",
                    WINMAC_METAL_BOUNDS="1")
@@ -249,14 +288,15 @@ def configure(args):
         env["WINMAC_FRAME_HZ"] = args.frame_hz
     if args.upscaler:
         env["WINMAC_FIDELITYFX_METALFX"] = args.upscaler
-    if args.v016:
+    if args.current:
         env["WINMAC_UPSCALER_MODE"] = args.render_scale or "balanced"
         mode = args.hud
         if mode in ("graph", "compact") and not branded_bridge(args.bridge):
             mode = "original"
         env["SCARLETT_HUD"] = mode
+        env["SCARLETT_GAME"] = "gtavi" if gta_title(args.game) else ""
         env["WINMAC_METAL_FPS_OVERLAY"] = "0" if mode == "off" else "1"
-        configure_controller(env, "keyboard" if args.walk or args.benchmark else args.controller)
+        configure_controller(env, args.controller)
     if args.lighter_textures:
         env["WINMAC_METAL_TEX_MIP_DROP"] = "1"
     if args.native_sampling:
@@ -264,13 +304,56 @@ def configure(args):
         env["WINMAC_BIAS_AS_GRADIENTS"] = "0"
     elif env.get("WINMAC_METAL_NATIVE_SAMPLES") == "1":
         env.setdefault("WINMAC_BIAS_AS_GRADIENTS", "0")
-    if args.benchmark or args.walk:
-        env.setdefault("WINMAC_METAL_HITCH_MS", "100")
-        intro = "20:Enter,35:Enter,55:Enter:1,75:Enter:1,95:Enter:1,118:Enter:1,146:Enter:1,"
-        walk = "158:S:8,170:L:4,181:W:5,195:J:3,205:D:4,216:W:7,232:S:7,244:L:3,257:W:7,270:J:4"
-        camera = "184:J:8,205:L:8,225:W:10,250:J:10,275:L:10,302:W:12,322:J:8,338:S:8,357:L:8"
-        env["WINMAC_KEYS"] = intro + (walk if args.walk else camera)
+    if args.intro:
+        env["WINMAC_KEYS"] = INTRO
+    if args.session:
+        args.session.configure_env(env)
     return env
+
+
+def save_directory(args):
+    identity = os.fsencode(args.game) + b"\0" + (os.fsencode(args.profile) if args.profile else b"")
+    dest = CONFIG.parent / "Saves" / hashlib.sha256(identity).hexdigest()[:24]
+    if dest.resolve() != dest or (dest.exists() and not dest.is_dir()):
+        raise ValueError("The save directory must be a local directory without symbolic links.")
+    return dest
+
+
+def validate_profile(path):
+    if path.is_symlink() or not path.is_dir():
+        raise ValueError("Invalid save folder. Choose a directory without symbolic links.")
+    with os.scandir(path) as entries:
+        for entry in entries:
+            if entry.is_dir(follow_symlinks=False):
+                validate_profile(Path(entry.path))
+            elif not entry.is_file(follow_symlinks=False):
+                raise ValueError(f"Unsupported link or special file in save folder: {entry.name}")
+
+
+def session_profile(args, run):
+    if args.prepare_shaders:
+        profile = run / "profile"
+        profile.mkdir()
+        return profile
+    persistent = args.current and not args.session
+    dest = save_directory(args) if persistent else run / "profile"
+    if dest.exists():
+        validate_profile(dest)
+        return dest
+    if args.profile and dest.is_relative_to(args.profile):
+        raise ValueError("The save folder cannot be inside the initial profile.")
+    dest.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as stage:
+        profile = Path(stage) / "profile"
+        if args.profile:
+            validate_profile(args.profile)
+            shutil.copytree(args.profile, profile, symlinks=True)
+            validate_profile(profile)
+            profile.chmod(0o700)
+        else:
+            profile.mkdir(mode=0o700)
+        profile.rename(dest)
+    return dest
 
 
 def windows_path(path):
@@ -376,10 +459,25 @@ def startup_status(free, pressure, raw, available):
 
 
 def launch_guard(sample):
-    free, pressure, _, _, raw, available = sample
-    if free < 58 or pressure != 1 or available < 13.4:
-        return "Launch guard: " + startup_status(free, pressure, raw, available)
+    free, pressure, _, _, _, available = sample
+    if available < 13.4:
+        return f"Launch guard: The startup disk needs 13.4 GiB available. It has {available:.2f} GiB."
+    if pressure != 1:
+        return "Memory check: macOS memory pressure must return to normal. Close unused apps."
+    if free < MIN_FREE_PERCENT:
+        return f"Memory check: {free}% free. Launch needs {MIN_FREE_PERCENT}%. Close unused apps to free memory."
     return None
+
+
+def wait_for_memory(capacity, timeout):
+    deadline = time.monotonic() + timeout
+    while True:
+        reason = launch_guard(capacity.sample())
+        remaining = deadline - time.monotonic()
+        if not reason or not reason.startswith("Memory check: ") or remaining <= 0:
+            return reason
+        print(f"Waiting for memory: {reason.removeprefix('Memory check: ')} Retrying for {int(remaining)}s.", flush=True)
+        time.sleep(min(3, remaining))
 
 
 def stop_reason(free, pressure, rss, available, bad_samples, warning_seconds, grace):
@@ -412,62 +510,47 @@ def terminate(job):
             job.wait(timeout=5)
 
 
-def replay_summary(run, start_seconds):
-    cutoff = (run / "memory.tsv").stat().st_birthtime + start_seconds
-    samples = []
-    with (run / "game.log").open(errors="replace") as log:
-        for line in log:
-            if "metal frame summary " not in line:
-                continue
-            stamp = datetime.fromisoformat(line.split()[0].replace("Z", "+00:00")).timestamp()
-            if stamp >= cutoff:
-                fields = dict(re.findall(r"\b(frame|worst_ms|skipped|gpu_errors)=(\d+)", line))
-                samples.append((stamp, int(fields["frame"]), int(fields["worst_ms"]),
-                                int(fields["skipped"]), int(fields["gpu_errors"])))
-    if len(samples) < 2:
-        return "No complete replay windows recorded."
-    rates = []
-    for prev, cur in zip(samples, samples[1:]):
-        if cur[0] <= prev[0] or cur[1] < prev[1]:
-            return "Replay counters reset, FPS unavailable."
-        rates.append((cur[1] - prev[1]) / (cur[0] - prev[0]))
-    duration = samples[-1][0] - samples[0][0]
-    mean = (samples[-1][1] - samples[0][1]) / duration
-    return (f"Timed replay from {start_seconds}s ({duration:.1f}s measured) | {mean:.2f} FPS average | "
-            f"{min(rates):.2f} FPS lowest window | {sum(f >= 30 for f in rates)}/{len(rates)} windows at 30+ FPS | "
-            f"{max(s[2] for s in samples[1:])} ms worst frame | {sum(s[3] for s in samples[1:])} pipeline skips | "
-            f"{max(s[4] for s in samples[1:])} GPU errors")
+def window_ready(stream):
+    marker = b"ScarlettMac: Grand Theft Auto VI window ready"
+    data = stream.read(1024 * 1024)
+    if marker in data:
+        return True
+    stream.seek(max(0, stream.tell() - len(marker) + 1))
+    return False
 
 
 def start_presence(client_id, stream):
     from scarlett_presence import Presence
-    marker = b"ScarlettMac: Grand Theft Auto VI window ready"
-    data = stream.read(1024 * 1024)
-    if marker in data:
+    if window_ready(stream):
+        print("Game window ready", flush=True)
         presence = Presence(client_id, "Grand Theft Auto VI")
         presence.start()
         return presence
-    stream.seek(max(0, stream.tell() - len(marker) + 1))
     return None
 
 
 def play(args, env, capacity, run):
-    profile = run / "profile"
-    if args.profile is None:
-        profile.mkdir()
-    else:
-        shutil.copytree(args.profile, profile)
+    profile = session_profile(args, run)
+    if args.current and not args.prepare_shaders and not args.session:
+        print(f"Saves: {profile}", flush=True)
     cache = args.cache or run / "cache"
     cache.mkdir(exist_ok=True)
     env["WINMAC_DATA_DIR"] = windows_path(profile)
+    if args.current:
+        env["WINMAC_CONTROLS_FILE"] = windows_path(profile / "controls.ini")
     env["WINMAC_CACHE_DIR"] = windows_path(cache)
     env["WINMAC_METAL_CACHE"] = str(cache / "metal")
     renderer = run / "winmac.exe"
     renderer.symlink_to(args.renderer)
     if args.libunwind:
         (run / "libunwind.dll").symlink_to(args.libunwind)
-    command = wine_command(args, str(renderer), "run", "--execute", windows_path(args.game), "--console", "series-s")
-    print(f"Logs and profile: {run}", flush=True)
+    if args.prepare_shaders:
+        env.update(WINMAC_PREBUILD="1", WINMAC_PREWARM="auto")
+        command = wine_command(args, str(renderer), "translate", "--cache", "--jobs", "6",
+                               windows_path(args.game.with_name("shaders.rpf")))
+    else:
+        command = wine_command(args, str(renderer), "run", "--execute", windows_path(args.game), "--console", "series-s")
+    print(f"Session logs: {run}", flush=True)
     (run / "settings.txt").write_text(f"WINMAC_SOURCE={args.revision}\n" + "".join(
         f"{key}={env.get(key, '')}\n" for key in (
             "SCARLETT_CONTROLLER", "WINMAC_ONE_PAD", "WINMAC_HOST_PADS", "WINMAC_PROMPTS",
@@ -475,7 +558,8 @@ def play(args, env, capacity, run):
             "WINMAC_DRAW_SCALE", "WINMAC_CROWD_DENSITY", "WINMAC_TRAFFIC_DENSITY",
             "WINMAC_METAL_BUFFER_CACHE", "WINMAC_METAL_SHADOW_REFRESH", "WINMAC_METAL_BOUNDS",
             "WINMAC_METAL_NATIVE_SAMPLES", "WINMAC_BIAS_AS_GRADIENTS",
-            "WINMAC_METALFX_FG", "WINMAC_METAL_TEX_MIP_DROP",
+            "WINMAC_METALFX_FG", "WINMAC_METAL_TEX_MIP_DROP", "WINMAC_PREBUILD", "WINMAC_METAL4_CMD",
+            "WINMAC_METAL_DIRECT_INDIRECT_COMPUTE", "WINMAC_DRAIN_BEFORE", "WINMAC_DSTORAGE_MEMCACHE_MB",
             "WINMAC_METAL_BUDGET_GB", "WINMAC_METAL_GOVERNOR", "WINMAC_METAL_GOVERNOR_GB",
             "WINMAC_KEPT_MIPS_MB", "WINMAC_SPILL_SHADERS", "WINMAC_METAL_HITCH_MS", "WINMAC_RAY_SKIP", "WINMAC_AMBIENT", "WINMAC_KEYS", "WINMAC_CACHE_DIR"
         )
@@ -483,6 +567,7 @@ def play(args, env, capacity, run):
     stop, result = "Renderer exited", None
     client_id = getattr(args, "discord_id", None)
     presence = monitor = None
+    watching = not args.prepare_shaders and (bool(client_id) or (args.current and branded_bridge(args.bridge)))
     bad_samples, warning_at = 0, None
     with (run / "game.log").open("wb") as log, (run / "memory.tsv").open("w", buffering=1) as report:
         report.write("seconds\tfree_pct\tpressure\trss_gib\tfootprint_gib\tstartup_gib\tstartup_available_gib\n")
@@ -493,9 +578,11 @@ def play(args, env, capacity, run):
             job = subprocess.Popen(command, cwd=run, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
             while job.poll() is None:
                 elapsed = time.monotonic() - started
-                if args.seconds is not None and elapsed >= args.seconds:
-                    stop, result = f"Benchmark time limit ({args.seconds}s)", 0
-                    break
+                if args.session:
+                    reason = args.session.stop_reason(elapsed)
+                    if reason:
+                        stop, result = reason, 0
+                        break
                 free, pressure, rss, footprint, raw, available = capacity.sample(job.pid)
                 report.write(f"{elapsed:.2f}\t{free}\t{pressure}\t{rss:.2f}\t{footprint:.2f}\t{raw:.2f}\t{available:.2f}\n")
                 bad_samples = bad_samples + 1 if free < 25 or pressure not in (1, 2, 4) else 0
@@ -513,13 +600,19 @@ def play(args, env, capacity, run):
                 if reason:
                     stop, result = f"Host guard: {reason}", 1
                     break
-                if client_id and presence is None:
+                if watching:
                     try:
                         if monitor is None:
                             monitor = (run / "game.log").open("rb")
-                        presence = start_presence(client_id, monitor)
+                        if client_id:
+                            presence = start_presence(client_id, monitor)
+                            watching = presence is None
+                        elif window_ready(monitor):
+                            print("Game window ready", flush=True)
+                            watching = False
                     except (ImportError, OSError, RuntimeError):
                         client_id = None
+                        watching = False
                         print("Discord integration unavailable. Continuing without presence.", flush=True)
                 time.sleep(1)
         except KeyboardInterrupt:
@@ -544,29 +637,33 @@ def play(args, env, capacity, run):
             outcome = f"{stop} after {time.monotonic() - started:.1f}s. Renderer exit code {status}."
             (run / "outcome.txt").write_text(outcome + "\n")
             print(outcome, flush=True)
-    if args.walk or args.benchmark:
-        try:
-            summary = replay_summary(run, 160 if args.walk else 190)
-            print(summary, flush=True)
-            (run / "replay.txt").write_text(summary + "\n")
-        except (OSError, ValueError, IndexError, KeyError) as error:
-            print(f"Replay summary unavailable ({error})", file=sys.stderr)
+    if args.session:
+        args.session.finish(run)
     return result if result is not None else (128 - status if status < 0 else status)
+
+
+def check_runtime():
+    commands = subprocess.check_output(["/bin/ps", "-axo", "comm="], text=True, timeout=3)
+    if re.search(r"winmac\.exe|victory[^/\n]*\.exe|gdk-run\.exe|wine64-preloader|larp\.exe|minixs\.exe|gta6rt$", commands, re.I | re.M):
+        raise ValueError("Another compatibility runtime is running.")
 
 
 def main(legacy=False):
     args = parse_args(legacy)
+    if args.show_saves:
+        print(save_directory(args))
+        return 0
     if platform.system() != "Darwin" or platform.machine() != "arm64":
         raise ValueError(f"{NAME} requires Apple Silicon macOS and an arm64 Python interpreter.")
     env = configure(args)
     if args.cache and shutil.disk_usage(args.cache).free < GIB:
         raise ValueError("Less than 1 GiB free on the shader cache volume.")
     capacity = HostCapacity()
-    test_pad = args.v016 and args.test_controller
-    duration = "controller check" if test_pad else "interactive, no timer" if args.seconds is None else f"benchmark, {args.seconds}s"
-    print(f"{NAME} ({duration})", flush=True)
+    mode = args.session.name if args.session else ("shader preparation" if args.prepare_shaders else "interactive")
+    print(f"{NAME} ({mode})", flush=True)
     print(f"Output {env['WINMAC_OUTPUT']}, lighting {args.lighting}, cache {args.cache or 'per run'}", flush=True)
-    if args.v016:
+    if args.current:
+        print("WinMac 0.1.13", flush=True)
         print(f"Input profile: {env['SCARLETT_CONTROLLER']}", flush=True)
         print(f"ScarlettMac HUD: {env['SCARLETT_HUD']}, render scale {env['WINMAC_UPSCALER_MODE']}", flush=True)
         if args.hud != env["SCARLETT_HUD"]:
@@ -592,20 +689,19 @@ def main(legacy=False):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise ValueError(f"Another {NAME} run is active.") from None
-        commands = subprocess.check_output(["/bin/ps", "-axo", "comm="], text=True, timeout=3)
-        if re.search(r"winmac\.exe|victory[^/\n]*\.exe|gdk-run\.exe|wine64-preloader|larp\.exe|minixs\.exe|gta6rt$", commands, re.I | re.M):
-            raise ValueError("Another compatibility runtime is running.")
-        if test_pad:
-            probe = args.bridge / "x86_64-windows/controller-check.exe"
-            if not probe.is_file():
-                raise ValueError("Rebuild the ScarlettMac bridge with scripts/build-hud.sh to test controllers.")
+        check_runtime()
+        if args.session and args.session.action:
+            return args.session.action(args, env, prepare_controller, wine_command)
+        if args.current and not args.prepare_shaders:
             prepare_controller(args, env)
-            return subprocess.run(wine_command(args, str(probe)), env=env, cwd=args.wineprefix, timeout=35).returncode
-        if args.v016:
-            prepare_controller(args, env)
-        reason = launch_guard(capacity.sample())
+        reason = wait_for_memory(capacity, 180 if args.current and args.wait_for_memory else 0)
         if reason:
-            raise ValueError(reason)
+            print(reason, file=sys.stderr)
+            return 1
+        if args.current and args.wait_for_memory:
+            check_runtime()
+            if shutil.disk_usage(args.cache).free < GIB:
+                raise ValueError("Less than 1 GiB free on the shader cache volume.")
         signal.signal(signal.SIGTERM, request_stop)
         args.runs.mkdir(mode=0o700, parents=True, exist_ok=True)
         prefix = datetime.now().strftime("direct-metal-%Y%m%d-%H%M%S-")

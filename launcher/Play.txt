@@ -1,0 +1,31 @@
+ScarlettMac 0.2.0  |  Play on Apple Silicon
+
+Bring your own legally obtained game files. We do not condone piracy. This app includes no games, saves, keys, Wine or Apple software.
+
+Set up once
+
+1. Use an Apple Silicon Mac with macOS 15 or later, Rosetta 2, Xcode Command Line Tools, Homebrew and arm64 Python 3.9 or later. Leave Apple's Game Porting Toolkit 4.0 beta 3 or newer disk image in Downloads. Allow at least 15 GiB free for the build plus room for shaders and saves.
+   https://developer.apple.com/games/game-porting-toolkit/
+
+2. In Setup, choose Install runtime. It downloads the pinned source and builds the runtime and ScarlettMac bridge locally. Keep the app open and online. Allow about an hour. If you have an existing 0.1.13 build, choose its source folder instead. Keep older builds separate.
+
+3. Choose your game executable and keep its data files beside it. Import save is optional. Choose a starting profile directory only if you have one. Click Save and check. If macOS asks, allow access to the game drive.
+
+4. For a first GTA VI launch, choose Prepare shaders. This reads shaders.rpf next to your executable and may take several minutes. Some shaders still compile during play.
+
+Play
+
+Choose Play game. Click inside the game window. Press Return at the account prompt, even if it looks dark. With a Prologue profile you can turn on Auto Return before playing. This sends seven confirmations through the first 146 seconds. Leave it off to choose an account manually.
+
+Move with WASD, turn with IJKL, confirm with Return, go back with Delete and pause with Escape. Connect a controller before launch and choose Auto, Xbox, PS5, PS4 or experimental PS3 USB. Choosing a PlayStation profile can enable SDL input in the dedicated Wine prefix.
+
+Start at 720p Balanced. Choose Quality or 936p for more detail at a higher GPU cost. Graph shows frame pacing, Compact shows one line and Off hides the overlay. Discord sharing is optional in Setup.
+
+Progress
+
+Use the in-game save system where available. Wait for writes to finish before stopping. Returning to the same executable and imported profile reuses your local save folder. Saves opens it in Finder. The original import is left alone. Selecting a different game or import can select a different folder.
+
+If launch stops, check that the SSD is mounted, close unused apps and open Logs. Your logs may contain private paths. Do not post them unedited.
+
+Help and source
+https://github.com/paveledits/ScarlettMac/releases/tag/v0.2.0

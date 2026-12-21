@@ -197,7 +197,9 @@ static _Atomic int smPending;
 static NSString *const smGTATitle = @"Grand Theft Auto VI | ScarlettMac";
 
 static NSString *smCaption(NSString *title) {
-    if (!title.length) return @"ScarlettMac";
+    const char *game = getenv("SCARLETT_GAME");
+    if (game && !strcmp(game,"gtavi")) return smGTATitle;
+    if (!title.length || [title hasPrefix:@"WinMac"]) return @"ScarlettMac";
     if ([title hasPrefix:@"Americas"] || [title hasPrefix:@"ScarlettMac  /  Americas"] ||
         [title isEqualToString:@"Grand Theft Auto VI"] || [title isEqualToString:smGTATitle])
         return smGTATitle;
@@ -241,9 +243,7 @@ static void smAttach(NSView *view) {
         smGameName();
         fprintf(stderr,"ScarlettMac: Grand Theft Auto VI window ready\n");
     }
-    NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/ScarlettMac/game-icon.png"];
-    NSImage *art = [[NSImage alloc] initWithContentsOfFile:path];
-    NSImage *icon = smGameIcon(art.isValid && art.size.width > 0 && art.size.height > 0 ? art : smLogo());
+    NSImage *icon = smGameIcon(smLogo());
     NSApp.applicationIconImage = icon;
     win.miniwindowImage = icon;
     if (win.styleMask & NSWindowStyleMaskTitled) {

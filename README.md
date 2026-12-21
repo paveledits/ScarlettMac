@@ -1,8 +1,10 @@
-> **Bring your own game files.** I don’t condone piracy. I share ScarlettMac to document progress in the emulation community. To test it, use your own legally obtained game files. This project provides no game executable, game data, saves, decryption keys or links to download games.
+> **Bring your own game files.** I don’t condone piracy. ScarlettMac documents progress in the emulation community. Use only your own legally obtained game files. This project provides no game executable, game data, saves, keys or links to download games.
 
 <h1 align="center"><img src="assets/brand/scarlettmac.png" alt="ScarlettMac" width="116"></h1>
 
-<p align="center"><strong>Xbox Series X|S on Apple Silicon</strong></p>
+<p align="center"><strong>ScarlettMac 0.2.0 for Apple Silicon</strong><br>
+<a href="https://github.com/paveledits/ScarlettMac/releases/download/v0.2.0/ScarlettMac-0.2.0-arm64.zip"><strong>Download the Mac app</strong></a> ·
+<a href="https://github.com/paveledits/ScarlettMac/releases/tag/v0.2.0">Release notes and checksum</a></p>
 
 <p align="center">
   <a href="https://github.com/paveledits/ScarlettMac/releases">Releases</a> ·
@@ -18,85 +20,69 @@
 
 <a name="latest-captures"></a><a name="scarlettmac-direct-metal-preview"></a>
 
-[![Lucia by the window in the Prologue with the ScarlettMac performance panel](assets/captures/scarlettmac-palm-prologue.jpg)](assets/captures/scarlettmac-palm-prologue.jpg)
+![Grand Theft Auto VI Prologue opening with the ScarlettMac graph and title bar](assets/captures/scarlettmac-020-yard.jpg)
 
-<p align="center"><sub>GTA VI Prologue · Apple M3 Max · 720p · December 15, 2026</sub></p>
+<p align="center"><sub>Prologue opening on M3 Max, captured from the installed app. The overlay shows a momentary reading.</sub></p>
 
-ScarlettMac is our experimental launcher and performance toolkit for Xbox Series X|S games on Apple Silicon. Pick a profile, check your Mac and start a session from the Dock. The game window shows how the frame rate changes as you move. Every run gets its own copy of your starting profile.
+ScarlettMac launches compatible Xbox Series games on Apple Silicon through Direct Metal. Choose your game, set the display and click **Play game**. The app remembers your settings and reuses a local save folder. You can play without a time limit and hide the overlay entirely.
 
-**How far have we played?** We followed the guard to the corridor gate in the GTA VI Prologue. On our M3 Max, the Balanced preset averaged **26.76 FPS** across a completed walk. Two earlier experimental walks averaged **30.20 FPS** together. All three ran with frame generation off. We haven’t verified the full mission.
+**37.46 FPS** across three short Prologue walks on an M3 Max, up from 30.18 FPS on the previous configuration. Both used 720p output and disabled frame generation. [See the measured results and limits](#performance).
 
 ## Run ScarlettMac
 
-You’ll need an Apple Silicon Mac, macOS 15 or later, arm64 Python 3.9 or later, and your own compatible game files. Keep the executable and data files together. The repository includes no game files, saves or runtime binaries.
+[Download the arm64 ZIP](https://github.com/paveledits/ScarlettMac/releases/download/v0.2.0/ScarlettMac-0.2.0-arm64.zip), unzip it and move **ScarlettMac.app** to Applications. This build is ad hoc signed and has no Apple notarization. The [source build instructions](runtime-preview/DIRECT-METAL.md#build-the-mac-app) are available if you prefer to build locally.
 
-**1. Clone the repository.**
+<p align="center"><a href="assets/captures/scarlettmac-020.png"><img src="assets/captures/scarlettmac-020.png" width="510" alt="ScarlettMac launcher with 720p Balanced, Auto controller and Graph selected"></a></p>
 
-```sh
-git clone https://github.com/paveledits/ScarlettMac.git
-cd ScarlettMac
-```
+### First setup
 
-**2. [Build the runtime and ScarlettMac bridge](runtime-preview/DIRECT-METAL.md#build-the-runtime-once).** Allow about an hour for the first build. Already have the December 15 runtime? [Rebuild the bridge](runtime-preview/DIRECT-METAL.md#add-the-scarlettmac-window-and-graph-to-an-existing-build) for the new window title, controller check and Discord support. You can keep your renderer.
+You need an Apple Silicon Mac with macOS 15 or newer, Rosetta 2, Xcode Command Line Tools, Homebrew and arm64 Python 3.9 or later. Leave the [Game Porting Toolkit](https://developer.apple.com/games/game-porting-toolkit/) 4.0 beta 3 or newer disk image in Downloads. Allow 15 GiB for the build plus room for shaders and saves.
 
-**3. Build and open the Mac app.** The [release](https://github.com/paveledits/ScarlettMac/releases) also includes a launcher for Apple Silicon. It is ad hoc signed and has no Apple notarization. If macOS blocks it, build locally from the matching source with the command below. Both options need the runtime and bridge from step 2.
+1. Choose **Setup > Install runtime**. The app downloads and builds the pinned runtime and ScarlettMac graphics bridge. Keep the launcher open and allow about an hour. If you have a matching build, choose its folder under **Runtime source**.
+2. Select your **Game executable** with the original data beside it. **Import save** is optional. Select a profile folder to copy once, then choose **Save and check**.
+3. For GTA VI, click **Prepare shaders** before the first launch. This reads the local `shaders.rpf` and can take several minutes. Some pipelines still compile during play.
+4. Choose **720p** and **Balanced**, then **Play game**. Click the game window and press Return at the account prompt, even if it looks dark. With a Prologue profile, **Auto Return during intro** can send the seven confirmations for you. It stops sending keys after 146 seconds.
 
-```sh
-./script/build_and_run.sh
-```
+**Upgrading from 0.1.0?** This release needs a separate 0.1.13 runtime. Keep your old installation, select the new runtime and choose your game and starting profile again. [Runtime setup and requirements](runtime-preview/DIRECT-METAL.md#install-from-the-app)
 
-<p align="center"><a href="assets/captures/scarlettmac-launcher.png"><img src="assets/captures/scarlettmac-launcher.png" width="584" alt="ScarlettMac launcher with the original palm logo, Interactive mode and the Graph overlay selected"></a></p>
+### Continue playing
 
-In **Setup**, select the runtime source folder, game executable and an existing profile to resume the Prologue. Without a profile you start fresh. Click **Save and check**, choose **Interactive**, then **Play game**. Allow access to your external drive if macOS asks. Copy `.build/ScarlettMac.app` to Applications to open it from the Dock next time.
+Use the in-game save system where available. Wait for writes to finish before choosing **Stop session**. The same game and import paths reopen the same local save directory. **Saves** reveals it in Finder. The launcher leaves the original import untouched. Changing either path selects a different save folder.
 
-Prefer Terminal? [Save your paths](runtime-preview/DIRECT-METAL.md#save-your-paths) once, then run the same preset.
-
-```sh
-python3 scarlettmac.py --check && python3 scarlettmac.py
-```
+If the game window does not open, check whether macOS is asking for access to the game drive or Documents. Check that the drive is connected and close memory-heavy apps. **Play when ready** waits up to three minutes for memory. If startup stalls with no new entries in **Logs**, choose **Stop session**, let the runtime close and click **Play game** again. Logs can contain private paths.
 
 ## Commands
 
-Run these from the ScarlettMac folder. After setup you can use either the app or Terminal. Click the game window to give it keyboard focus.
+All ordinary play controls are available in the app. For Terminal, run the commands below from a [source checkout](runtime-preview/DIRECT-METAL.md#save-your-paths) after Setup.
 
-| In the app | Terminal command |
-| --- | --- |
-| **Build**<br>[Install the app](#run-scarlettmac) | `./script/build_and_run.sh` |
-| **Configure paths**<br>Setup > Save and check | [Save paths once](runtime-preview/DIRECT-METAL.md#save-your-paths) |
-| **Verify setup**<br>Check | `python3 scarlettmac.py --check` |
-| **Play without a timer**<br>Interactive > Play game | `python3 scarlettmac.py` |
-| **Check a controller**<br>Controller > Test | `python3 scarlettmac.py --test-controller` |
-| **Share activity**<br>Setup > Discord Rich Presence | `python3 scarlettmac.py --discord` |
-| **Game icon**<br>Use a local PNG | [Copy the PNG](runtime-preview/DIRECT-METAL.md#game-window-icon) |
-| **Show the full panel**<br>Graph > Play game | `python3 scarlettmac.py --hud graph` |
-| **Show one line**<br>Compact > Play game | `python3 scarlettmac.py --hud compact` |
-| **Record without stats**<br>Off > Play game | `python3 scarlettmac.py --hud off` |
-| **Run the 287-second test**<br>Timed walk > Start walk | `python3 scarlettmac.py --walk` |
-| **Run the 380-second test**<br>Terminal only | `python3 scarlettmac.py --benchmark` |
-| **Stop a session**<br>Stop session | Control + C |
-| **Inspect results**<br>Runs | Open the folder printed at launch |
-| **See every option**<br>[Command reference](runtime-preview/DIRECT-METAL.md#play-or-repeat-the-walk) | `python3 scarlettmac.py --help` |
-
-## Discord Rich Presence
-
-Open Discord desktop, then turn on **Setup > Discord Rich Presence** in ScarlettMac. Leave the custom ID blank and click **Save and check**. Choose **Interactive > Play game**. Sharing is off on a fresh install. If you already saved an ID, the switch stays on until you turn it off.
-
-When the game window opens, the ScarlettMac card shows the GTA VI logo, the game title, `PLaying GTA 6 on mac using scarlettmac` and elapsed time. Your Discord activity settings control who can see it. [Setup and privacy](runtime-preview/DIRECT-METAL.md#discord-rich-presence)
+| What you want | In the app | Terminal |
+| --- | --- | --- |
+| Start the game | Play game | `python3 scarlettmac.py` |
+| Prepare the first launch | Prepare shaders | `python3 scarlettmac.py --prepare-shaders` |
+| Confirm intro prompts | Auto Return during intro | `python3 scarlettmac.py --intro` |
+| Wait for memory | Play when ready | `python3 scarlettmac.py --wait-for-memory` |
+| Favor performance | 720p and Balanced | `python3 scarlettmac.py --resolution 720p --render-scale balanced` |
+| Favor detail | 936p and Quality | `python3 scarlettmac.py --resolution 936p --render-scale quality` |
+| Show live graphs | Graph | `python3 scarlettmac.py --hud graph` |
+| Show just FPS and frame time | Compact | `python3 scarlettmac.py --hud compact` |
+| Hide the overlay | Off | `python3 scarlettmac.py --hud off` |
+| Find your progress | Saves | `python3 scarlettmac.py --show-saves` |
+| Share activity | Setup > Discord Rich Presence | `python3 scarlettmac.py --discord` |
 
 ## Controllers
 
-Connect a controller to your Mac, select **Interactive**, choose a profile and click **Test**. Move a stick or press a button within 12 seconds. A detected input confirms the controller reached XInput. An idle connection confirms only that the device was found. Then choose **Play game**.
+Connect your controller before launching. Start with **Auto**. If prompts or mapping seem wrong, choose the matching profile. Select **Keys** to ignore physical controllers.
 
-| Controller and connection | Launch command |
-| --- | --- |
-| **Auto**<br>Use the current Wine input settings | `python3 scarlettmac.py --controller auto` |
-| **Xbox**<br>[Pair a supported Xbox controller](https://support.apple.com/en-us/111101) | `python3 scarlettmac.py --controller xbox` |
-| **PS5**<br>[DualSense over USB or Bluetooth](https://support.apple.com/en-us/111100) | `python3 scarlettmac.py --controller ps5` |
-| **PS4**<br>[DualShock 4 over USB or Bluetooth](https://support.apple.com/en-us/111100) | `python3 scarlettmac.py --controller ps4` |
-| **PS3**<br>Try a DualShock 3 with a USB data cable (experimental) | `python3 scarlettmac.py --controller ps3` |
-| **Keys**<br>Ignore physical gamepads | `python3 scarlettmac.py --controller keyboard` |
+| Selection | Connection | Terminal option |
+| --- | --- | --- |
+| Auto | Current input settings | `--controller auto` |
+| Xbox | Compatible wired or Bluetooth controller | `--controller xbox` |
+| PS5 | DualSense over USB or Bluetooth | `--controller ps5` |
+| PS4 | DualShock 4 over USB or Bluetooth | `--controller ps4` |
+| PS3 | DualShock 3 over USB, experimental | `--controller ps3` |
+| Keys | Keyboard | `--controller keyboard` |
 
-**Testing status.** We tested the input profiles, simulated button and stick readings, and the no-controller path through Wine. We haven’t verified these profiles with physical controllers on this Mac. PS3 is experimental. [PlayStation profiles can change the input setting in your dedicated Wine prefix](runtime-preview/DIRECT-METAL.md#controller-setup).
+Keyboard movement was observed in the Prologue. Physical controller support remains unverified on this Mac. The PlayStation profiles can change the input driver setting in the dedicated runtime prefix. [Controller setup and how to undo that setting](runtime-preview/DIRECT-METAL.md#controller-setup)
 
 ### Controls
 
@@ -115,145 +101,43 @@ Connect a controller to your Mac, select **Interactive**, choose a profile and c
 
 Click inside the game window to capture the mouse. F6 toggles capture and Option + Escape releases it. Button assignments can vary with the game and controller driver.
 
-<details>
-<summary><strong>Continue a save, change settings or troubleshoot startup</strong></summary>
+## Discord Rich Presence
 
-- **Continue a save.** ScarlettMac prints a new session folder at launch. Pass its profile on your next run with `python3 scarlettmac.py --profile "/path/to/session/profile"`. Your starting profile stays untouched.
-- **Change settings.** Run `python3 scarlettmac.py --help` for resolution, render scale, lighting and cache options. The default uses Balanced temporal upscaling at 720p with frame generation off.
-- **Black screen.** The first launch can spend several minutes compiling shaders. Check `game.log` in the session folder. The FPS counter can advance while the window is black.
-- **Unexpected stop.** Read `outcome.txt` for the stop reason and `memory.tsv` for memory samples. If macOS reports pressure, close unused apps and rerun `python3 scarlettmac.py --check`. The [setup guide](runtime-preview/DIRECT-METAL.md#play-or-repeat-the-walk) lists the memory and disk thresholds.
-
-</details>
+Open Discord desktop and enable **Setup > Discord Rich Presence**. Leave the custom ID blank to use the ScarlettMac card and click **Save and check**. Sharing is off by default. When enabled, the card shows the game title, artwork and elapsed time. Discord's activity settings control visibility. [Sharing details](runtime-preview/DIRECT-METAL.md#discord-rich-presence)
 
 ## Live performance panel
 
-**Graph** shows eight seconds of frame pacing. The gold line follows FPS. The bars show the longest frame in each 200 ms interval. At 30 FPS, each frame has 33.3 ms to finish. Use the dashed lines to see when the game falls behind. A coral bar marks 50 ms or more and a pink bar marks 100 ms or more.
-
-| Readout | What to look for |
-| --- | --- |
-| **P95 ms** | 95% of recent frames took this long or less. If P95 stays above 33.3 ms, the game frequently misses the 30 FPS target. |
-| **MAX ms** | The single longest frame in the same window. A high MAX with a low P95 points to an isolated hitch. |
-| **CPU %** | Activity across all CPU cores on the Mac. |
-| **RAM GiB** and **MTL GiB** | The game process’s physical footprint and Metal’s allocated memory. They can overlap on Apple Silicon, so don’t add them together. |
-
-In the [window shot](assets/captures/scarlettmac-palm-window.jpg), the counter is back at **30.1 FPS**, but the graph still shows a **104 ms** frame. The 95th percentile was **55.9 ms**. The graph lets you spot that hitch even after the frame rate recovers.
-
-The header shows live FPS, frame time and the configured output size. A progress bar appears while pipelines compile. Select **Compact** for a single line with the original ScarlettMac logo, FPS and frame time. Choose **Off** for a clean recording. In Terminal, use `--hud graph`, `--hud compact` or `--hud off`.
+**Graph** shows eight seconds of FPS and frame times. The orange line tracks frame rate. Tall bars mark longer frames. P95 shows the frame time that 95% of recent frames met or beat. MAX shows the longest frame. The lower row also reports CPU use, RAM and Metal allocations. Choose **Compact** for a single line or **Off** for a clean screen.
 
 ## Prologue gameplay
 
-**The window test averaged 28.43 FPS over 15.05 seconds** of visible Prologue footage. The [camera turned toward the bunks](assets/captures/scarlettmac-window-bunks.jpg) during the opening dialogue. In a separate interactive session, we saw the activity appear on the player's Discord desktop profile and clear after stopping the game.
+<a name="captured-on-mac"></a>
 
-An earlier sample averaged **31.23 FPS over 20.08 seconds**. Only two of four intervals reached 30 FPS. The slowest averaged 24.59 FPS and the fastest averaged 42.08 FPS while facing a wall. Memory pressure stopped both sessions early. See [captures and measurements](docs/measurements/2026-12-15-scarlettmac-preview.md) for the short runs and [completed walks](#performance) for longer tests.
+| Facing the door | Near the lockers |
+| --- | --- |
+| ![Turning past the bunks during the Prologue](assets/captures/scarlettmac-020-room.jpg) | ![The player near the door with the frame-time panel visible](assets/captures/scarlettmac-020-door.jpg) |
 
-In an earlier test, we used the in-game Skip prompt to reach the prison room early, then sent movement and camera inputs. Select either unedited capture to see that version of the overlay at full size.
+| Following the guard | Office scene |
+| --- | --- |
+| ![Following the guard down the corridor](assets/captures/scarlettmac-020-corridor.jpg) | ![The later office scene with ScarlettMac active](assets/captures/scarlettmac-020-office.jpg) |
 
-<table>
-<tr>
-<td width="50%"><a href="assets/captures/scarlettmac-palm-turn.jpg"><img src="assets/captures/scarlettmac-palm-turn.jpg" alt="Lucia turning toward her cellmate and the door"></a><br><strong>92 s</strong> · Turning toward the door</td>
-<td width="50%"><a href="assets/captures/scarlettmac-palm-window.jpg"><img src="assets/captures/scarlettmac-palm-window.jpg" alt="Lucia at the cell window with a 104 ms frame highlighted"></a><br><strong>96 s</strong> · Back at the window</td>
-</tr>
-</table>
-
-That [room sample](docs/measurements/2026-12-15-scarlettmac-hud.md#scarlettmac-technical-overlay) measured **25.63 FPS over 15.06 seconds** before a memory warning stopped the session. The completed walks below used an earlier counter.
-
-[Earlier walk into the corridor](assets/captures/scarlettmac-dec15-corridor.jpg) · [Guard objective](assets/captures/scarlettmac-prologue-objective.jpg) · [At the gate](assets/captures/scarlettmac-prologue-gate.jpg)
+**From the installed app on December 21.** Play game reached the Prologue, accepted keyboard movement and continued through the corridor to the office. The first launch stalled before opening a window. A retry used the same save folder and settings. With the graph visible, 3,490 frames over 110.27 seconds averaged **31.65 FPS**. This span included time standing at the door. [See the 22 intervals](docs/measurements/2026-12-21-scarlettmac-play.csv)
 
 ## Performance
 
-We tested the Series S profile at 1280 × 720 output on a 48 GiB M3 Max. The December 12 walks used the same experimental build. The second walk reused its shader cache. Each walk covers about 125 seconds. The low is the slowest five-second average. Peak memory covers the entire launch.
+The December 20 comparison used a separate scripted route through the Prologue.
 
-| Walk | Avg FPS | Low FPS | Peak GiB |
-| :--- | ---: | ---: | ---: |
-| [Dec 15 · Balanced](docs/measurements/2026-12-15-scarlettmac-prologue.md) | **26.76** | 22.95 | 13.50 |
-| [Dec 12 · First run](docs/measurements/2026-12-12-scarlettmac-prologue.md#six-completed-walks) | 29.75 | 21.89 | 14.83 |
-| [Dec 12 · Warm repeat](docs/measurements/2026-12-12-scarlettmac-prologue.md#six-completed-walks) | **30.65** | 23.22 | 13.84 |
+| Configuration on M3 Max with 48 GiB | Measured time | Frames | Average FPS |
+| --- | ---: | ---: | ---: |
+| Previous configuration, one walk | 110.49 s | 3,334 | 30.18 |
+| Current configuration, three walks | 328.13 s | 12,292 | **37.46** |
 
-**How steady was it?** Balanced averaged **30.61 FPS over the last 30 seconds**. Only 5 of 25 intervals reached 30 FPS across the walk. The renderer reported zero GPU errors and six hitches. A separate attempt stopped on a memory warning after 139 seconds.
+The three warm-cache walks averaged **37.01**, **37.06** and **38.30 FPS**. Each used the Series S profile and Balanced temporal upscaling from 736 × 416 to 1280 × 720, with frame generation off. The newer runs used the original counter. Camera angles, capture frequency and overlay settings differed between runs.
 
-Balanced renders at 736 × 416 before upscaling and skips two levels of texture detail where supported. The December 12 build rendered at 853 × 480. The builds and camera paths differ, so these runs can’t tell us how much any one setting changed performance.
+**What to expect.** 61 of 65 measured intervals averaged at least 30 FPS. The slowest frame lasted 1,055 ms. Stutters, missing effects and startup delays can occur. These results cover a short Prologue route. Full campaign progression and sustained 30 FPS remain unverified.
 
-[December 15 data](docs/measurements/2026-12-15-scarlettmac-prologue.csv) · [All six December 12 walks](docs/measurements/2026-12-12-scarlettmac-prologue.csv) · [Gameplay report (PDF)](docs/measurements/ScarlettMac-Prologue.pdf)
-
-### Repeat the walk
-
-With a Prologue profile configured, choose **Timed walk** and **Start walk** in the Mac app, or run this from the repository root.
-
-```sh
-python3 scarlettmac.py --walk
-```
-
-The test runs for 287 seconds including startup. Movement starts at 158 seconds. ScarlettMac writes a summary to `replay.txt` using complete intervals from 160 seconds onward. Check that the room is visible when scoring begins. If loading takes longer, exclude those intervals. We count frame presentations over elapsed time, including stalls and any repeated frames. [Measurement guide](docs/runbook.md#scarlettmac-direct-metal-gameplay)
-
-## ScarlettMac progress
-
-See the [compatibility log](docs/compatibility.md) for build details, test conditions and known issues.
-
-<a name="captured-on-mac"></a>
-
-| Milestone | What we verified |
-| --- | --- |
-| [Setup and loading](docs/compatibility.md#gta-vi-verification) | Controller input worked in the [setup menus](assets/captures/setup-menu.png) and the game reached [world loading](assets/captures/xcl-loading-artwork.png). |
-| [Opening scene](docs/compatibility.md#prologue-rendering-breakthroughs) | We captured the [night street](assets/captures/night-street-scene.png) and [character close-up](assets/captures/prologue-character-close-up.png). |
-| [First controls](docs/compatibility.md#november-27-in-world-controls) | On November 27, we could turn the camera and walk to the cellmate prompt at roughly 1 to 3 FPS. |
-| [Corridor gate](docs/measurements/2026-12-12-scarlettmac-prologue.md#scarlettmac-gameplay-captures) | On December 12, the objective changed and we followed the guard to the [gate](assets/captures/scarlettmac-prologue-gate.jpg). |
-| [Balanced preset](docs/measurements/2026-12-15-scarlettmac-prologue.md) | On December 15, the lower-memory settings completed the timed walk into the corridor. |
-
-<details>
-<summary><strong>Earlier Mac tests and captures</strong></summary>
-
-These November tests used earlier configurations. The December performance figures above apply to the M3 Max.
-
-| Mac | What testers reported |
-| --- | --- |
-| M3 Pro · 18 GB | Lighting changes brought back [car reflections](assets/captures/m3pro-lit-car-wave64.png) and [street lighting](assets/captures/m3pro-lit-street-wave64.png). [Test notes](https://github.com/paveledits/ScarlettMac/pull/6) |
-| M4 Pro · 24 GB | A tester reported finishing the intro. The exact build was unspecified. [Community report](https://discord.com/channels/1575463431388135525/1575463432075874447/1575847149382406155) |
-| M5 Pro · 24 GB | The opening ran at about 4 FPS and slowed as swap grew. [Test notes](https://github.com/paveledits/ScarlettMac/pull/11) |
-| M5 Max · 128 GB | The Series S world test recorded median rates of 3.9 to 4.1 FPS. The opening remained black. [Test notes](https://github.com/paveledits/ScarlettMac/pull/14) |
-
-[Opening cinematic](assets/captures/opening-cinematic.png) · [First movement test](assets/captures/prologue-prison-controls.jpg) · [Room lighting](assets/captures/prologue-prison-room.jpg) · [System checks](docs/compatibility.md#xbox-system-checks)
-
-</details>
-
-## Build and run
-
-For the current gameplay preset, use the [Direct Metal setup](runtime-preview/DIRECT-METAL.md). ScarlettMac also includes a [Runtime Preview build guide](runtime-preview/BUILD.md) for the earlier experiments and a synthetic test for contributors who want to check Xbox system services without a retail game.
-
-<details>
-<summary><strong>Build the compatibility tests and run the synthetic title</strong></summary>
-
-Create a dedicated Windows 11 64-bit bottle named `ScarlettLab` with D3DMetal enabled in [CrossOver Preview](https://www.codeweavers.com/crossover). Install [Rust](https://rustup.rs/), extract [LLVM-MinGW for macOS](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261117) and locate the x64 DLLs from the [DirectX Shader Compiler](https://github.com/microsoft/DirectXShaderCompiler/releases).
-
-Set both paths to match your installation, then run the test.
-
-```sh
-rustup target add --toolchain stable x86_64-pc-windows-gnullvm
-export SCARLETT_LLVM_MINGW="/path/to/llvm-mingw"
-export SCARLETT_DXC_DIR="/path/to/dxc/bin/x64"
-scripts/build.sh --test-title
-scripts/run.sh --test-title
-```
-
-To inspect and launch a compatible executable with this build, keep its data files together and run the following commands.
-
-```sh
-scripts/build.sh
-scripts/run.sh --inspect "/path/to/game.exe"
-scripts/run.sh "/path/to/game.exe"
-```
-
-Set `SCARLETT_BOTTLE_DIR` for a different bottle, `SCARLETT_CROSSOVER_APP` for a different app bundle or `SCARLETT_OPUS_DLL` for an x64 Opus decoder. This launcher disables outbound IP traffic and stores session data under `C:\scarlett-lab-data` inside the bottle.
-
-[Reproduction steps](docs/compatibility.md#reproduce-the-compatibility-checks) · [Scripted board replay](docs/compatibility.md#reproduce-the-tuxbox-lanes-replay)
-
-</details>
-
-## Test on your Mac
-
-We’re looking for runs on more Apple Silicon models. Include your chip, memory, macOS version, preset and the furthest point you reached. For a gameplay report, include the length of the clip and keep the FPS counter visible. Remove personal paths from logs and leave out game files, saves and keys.
-
-[Join ScarlettMac on Discord](https://discord.gg/EJKCj64geW) · [Report a result](https://github.com/paveledits/ScarlettMac/issues/new/choose) · [Contribute](CONTRIBUTING.md)
+[Measurements and method](docs/measurements/2026-12-20-scarlettmac-prologue.md) · [Download CSV](docs/measurements/2026-12-20-scarlettmac-prologue.csv) · [Compatibility history](docs/compatibility.md)
 
 ## Credits and licenses
 
-The ScarlettMac launcher and Runtime Preview use [GPL-3.0-or-later](runtime-preview/LICENSE). The compatibility patches use [GPL-2.0-only](LICENSE). See the [renderer and runtime credits](runtime-preview/SOURCE-NOTICES.md#direct-metal-preview) and [source notices](SOURCE-NOTICES.md) for authors, revisions and license terms.
+The ScarlettMac launcher and graphics bridge use [GPL-3.0-or-later](runtime-preview/LICENSE). The compatibility patches use [GPL-2.0-only](LICENSE). See [runtime sources and credits](runtime-preview/SOURCE-NOTICES.md#direct-metal-preview) and [source notices](SOURCE-NOTICES.md) for the contributors, revisions and license terms.

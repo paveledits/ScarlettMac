@@ -1,0 +1,5 @@
+run,winmac,source,profile,renderer,input_px,output_px,frame_generation,hud,screenshots,first_s_key,from_s,to_s,seconds,frames,fps,windows,windows_ge_30fps,min_window_fps,median_window_fps,median_window_gpu_ms,worst_frame_ms,hitches_100ms,pipeline_skips,gpu_errors
+baseline,0.1.6,781f76d0846a,series-s,MetalFX temporal balanced,736x416,1280x720,off,graph,37,166.628977,169.973136,280.460011,110.486875,3334,30.1755,22,11,22.234,30.3159,31.8,127,5,50,0
+prepared,0.1.13,9f4adbb9ad80,series-s,MetalFX temporal balanced,736x416,1280x720,off,original,37,165.333747,170.049135,280.365632,110.316497,4083,37.0117,22,22,32.1528,35.7035,26.95,347,6,900,0
+repeat,0.1.13,9f4adbb9ad80,series-s,MetalFX temporal balanced,736x416,1280x720,off,original,36,164.510148,168.986793,276.450063,107.46327,3983,37.0638,21,18,27.1522,35.4565,25.6,1055,13,40,0
+sparse,0.1.13,9f4adbb9ad80,series-s,MetalFX temporal balanced,736x416,1280x720,off,original,0,164.823382,168.466236,278.811655,110.345419,4226,38.2979,22,21,29.9769,38.3518,25.85,272,2,13,0

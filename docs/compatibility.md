@@ -1,5 +1,15 @@
 # ScarlettMac compatibility results
 
+## December 21 ScarlettMac 0.2.0 app
+
+The installed player on M3 Max used 720p Balanced, the Graph overlay, Auto input, Auto Return and a warmed cache. One launch stalled before the game window opened. Stopping and retrying with the same settings reached the Prologue and reused the saved profile directory. Keyboard movement was visible. The session continued to the corridor and office. Loading a newly completed mission save and physical gamepads remain unverified.
+
+[Player frame intervals](measurements/2026-12-21-scarlettmac-play.csv) cover the complete renderer intervals in the 116 seconds after the first logged S input. The first two columns are seconds since that input. This sample includes standing at the door. It totals 3,490 frames in 110.27 seconds, averaging 31.65 FPS. Twelve of 22 intervals averaged at least 30 FPS. The slowest averaged 28.17 FPS and the longest individual frame took 86 ms. The office scene falls outside this sample. See the [uncropped captures](../README.md#prologue-gameplay).
+
+## December 20 ScarlettMac Direct Metal
+
+The [Prologue movement comparison](measurements/2026-12-20-scarlettmac-prologue.md) averaged 37.46 FPS across three warm runs on M3 Max at 720p output with frame generation off. Of 65 complete intervals, 61 averaged at least 30 FPS. The slowest frame lasted 1,055 ms. Full campaign progression remains unverified.
+
 ## December 15 ScarlettMac Direct Metal
 
 The [WinMac v0.1.6 preset](../runtime-preview/DIRECT-METAL.md) reached the hallway on an M3 Max with 48 GiB. The measured walk averaged **26.76 FPS**, with a 22.95 FPS low over five seconds. The last 30 seconds averaged 30.61 FPS. Peak process footprint was 13.50 GiB. One earlier run stopped after 139 seconds of the 287-second test on a memory warning. [Screenshots and timing data](measurements/2026-12-15-scarlettmac-prologue.md)

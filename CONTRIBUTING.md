@@ -26,7 +26,7 @@ zsh -n scripts/run.sh
 
 ## Run the synthetic test
 
-Follow the [build and run setup](README.md#build-and-run) for Rust, LLVM-MinGW, DXC and a dedicated CrossOver bottle with D3DMetal enabled. Then run the two commands from the repository root.
+Follow the [build and run setup](docs/runbook.md#build-and-run-the-compatibility-checks) for Rust, LLVM-MinGW, DXC and a dedicated CrossOver bottle with D3DMetal enabled. Then run the two commands from the repository root.
 
 ```sh
 scripts/build.sh --test-title

@@ -56,40 +56,125 @@ private var sharesActivity: Bool {
 }
 
 @MainActor final class Launcher: ObservableObject {
-    @Published var walk = false
-    @Published var hud = "graph"
-    @Published var controller = "auto" {
-        didSet {
-            if controller != oldValue, padResult != nil {
-                padResult = nil
-                status = ready ? "Ready to play" : "Check setup"
-                detail = "Input profile changed. Check the connection before playing."
-            }
-        }
+    @Published var controller = UserDefaults.standard.string(forKey: "controller") ?? "auto" {
+        didSet { UserDefaults.standard.set(controller, forKey: "controller") }
     }
-    @Published var padResult: Bool?
-    @Published var testing = false
+    @Published var hud = UserDefaults.standard.string(forKey: "hud") ?? "graph" {
+        didSet { UserDefaults.standard.set(hud, forKey: "hud") }
+    }
+    @Published var resolution = UserDefaults.standard.string(forKey: "resolution") ?? "720p" {
+        didSet { UserDefaults.standard.set(resolution, forKey: "resolution") }
+    }
+    @Published var scale = UserDefaults.standard.string(forKey: "renderScale") ?? "balanced" {
+        didSet { UserDefaults.standard.set(scale, forKey: "renderScale") }
+    }
+    @Published var intro = UserDefaults.standard.bool(forKey: "autoReturn") {
+        didSet { UserDefaults.standard.set(intro, forKey: "autoReturn") }
+    }
     @Published var status = "Checking system"
     @Published var detail = ""
     @Published var ready = false
+    @Published var memoryBlocked = false
+    @Published var queued = false
     @Published var busy = false
     @Published var playing = false
     @Published var stopping = false
     @Published var setup = false
+    @Published var installing = false
+    @Published var installStatus = ""
     private var task: Process?
     private var runURL: URL?
     private let home = FileManager.default.homeDirectoryForCurrentUser
+    private var python: String {
+        FileManager.default.isExecutableFile(atPath: "/opt/homebrew/bin/python3") ? "/opt/homebrew/bin/python3" : "/usr/bin/python3"
+    }
+    private var environment: [String: String] {
+        var env = ProcessInfo.processInfo.environment
+        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        return env
+    }
     var paths: [String: String] {
-        let file = home.appendingPathComponent("Library/Application Support/ScarlettMac/direct-metal-v016.json")
+        let file = home.appendingPathComponent("Library/Application Support/ScarlettMac/direct-metal-v0113.json")
         guard let data = try? Data(contentsOf: file) else { return [:] }
         return (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:]
     }
-
-    func openRuns() {
-        let folder = runURL ?? URL(fileURLWithPath: paths["runs"] ?? home.appendingPathComponent("ScarlettMac Direct Metal Runs").path)
-        if !NSWorkspace.shared.open(folder) {
-            detail = "No run folder found. A new folder is created when a session starts."
+    var defaultRuntime: URL { home.appendingPathComponent("Developer/WinMac-v0113") }
+    var installLog: URL { home.appendingPathComponent("Library/Logs/ScarlettMac/install.log") }
+    var initialPaths: [String: String] {
+        if !paths.isEmpty { return paths }
+        var result = [String: String]()
+        let old = home.appendingPathComponent("Library/Application Support/ScarlettMac/direct-metal-v016.json")
+        if let data = try? Data(contentsOf: old), let saved = try? JSONDecoder().decode([String: String].self, from: data) {
+            result = saved.filter { ["game", "profile", "runs"].contains($0.key) }
         }
+        if FileManager.default.fileExists(atPath: defaultRuntime.appendingPathComponent("target/scarlettmac-metal/ScarlettMac.hud").path) {
+            result["source"] = defaultRuntime.path
+        }
+        return result
+    }
+
+    func install(completion: @escaping () -> Void) {
+        guard !busy, !installing, let resources = Bundle.main.resourceURL else { return }
+        let process = Process()
+        let pipe = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/bin/bash")
+        process.arguments = [resources.appendingPathComponent("scripts/install-runtime.sh").path]
+        process.environment = environment
+        process.currentDirectoryURL = home
+        process.standardOutput = pipe
+        process.standardError = pipe
+        process.standardInput = FileHandle.nullDevice
+        let log: FileHandle
+        do {
+            try FileManager.default.createDirectory(at: installLog.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data().write(to: installLog, options: .atomic)
+            log = try FileHandle(forWritingTo: installLog)
+            try process.run()
+        } catch { installStatus = error.localizedDescription; return }
+        installing = true
+        installStatus = "Preparing the runtime…"
+        Task {
+            defer { installing = false; try? log.close() }
+            do {
+                for try await line in pipe.fileHandleForReading.bytes.lines {
+                    try? log.write(contentsOf: Data((line + "\n").utf8))
+                    if !line.isEmpty { installStatus = String(line.prefix(200)) }
+                }
+            } catch { installStatus = error.localizedDescription }
+            process.waitUntilExit()
+            if process.terminationStatus == 0 {
+                completion()
+                installStatus = "Runtime installed. Choose your game, then save."
+            } else if installStatus.isEmpty {
+                installStatus = "Installation stopped. Open the log for details."
+            }
+        }
+    }
+
+    func showSaves() {
+        let process = Process()
+        let pipe = Pipe()
+        process.executableURL = URL(fileURLWithPath: python)
+        process.arguments = ["-Bu", Bundle.main.url(forResource: "scarlettmac", withExtension: "py")!.path, "--show-saves"]
+        process.environment = environment
+        process.standardOutput = pipe
+        do { try process.run() } catch { detail = error.localizedDescription; return }
+        Task {
+            do {
+                for try await path in pipe.fileHandleForReading.bytes.lines where path.hasPrefix("/") {
+                    if !NSWorkspace.shared.open(URL(fileURLWithPath: path)) {
+                        detail = "Your save folder is created when you first play."
+                    }
+                    return
+                }
+                detail = "Choose your game in Setup to locate its saves."
+            } catch { detail = error.localizedDescription }
+        }
+    }
+
+    func openLogs() {
+        let folder = runURL ?? URL(fileURLWithPath: paths["runs"] ?? home.appendingPathComponent("ScarlettMac Direct Metal Runs").path)
+        if !NSWorkspace.shared.open(folder) { detail = "Logs are available after your first session." }
     }
 
     func cancelCheck() {
@@ -99,36 +184,40 @@ private var sharesActivity: Bool {
     func stop() {
         guard playing, let task, task.isRunning, !stopping else { return }
         stopping = true
-        status = "Stopping session"
+        status = queued ? "Cancelling launch" : "Stopping session"
         task.terminate()
     }
 
-    func start(_ play: Bool = false, save: [String: String]? = nil, test: Bool = false) {
-        guard !busy else { return }
+    func start(_ play: Bool = false, save: [String: String]? = nil, prepare: Bool = false) {
+        guard !busy, !installing else { return }
         guard save != nil || !paths.isEmpty else {
-            status = "Setup required"
-            detail = "Choose your runtime and game in Setup."
+            status = "Welcome to ScarlettMac"
+            detail = "Open Setup to install the runtime and choose your game."
             ready = false
             return
         }
         let process = Process()
         let pipe = Pipe()
         let script = Bundle.main.url(forResource: "scarlettmac", withExtension: "py")!
-        let python = FileManager.default.isExecutableFile(atPath: "/opt/homebrew/bin/python3") ? "/opt/homebrew/bin/python3" : "/usr/bin/python3"
         process.executableURL = URL(fileURLWithPath: python)
-        var args = test ? ["--test-controller"] : play ? (walk ? ["--walk"] : []) : ["--check"]
-        if play && !walk && !test && sharesActivity {
-            let id = savedDiscordID
-            args += id.isEmpty ? ["--discord"] : ["--discord-id", id]
-        }
+        var args = ["--controller", controller, "--resolution", resolution, "--render-scale", scale, "--hud", hud]
         if let save {
-            args = ["--save-paths"] + save.keys.sorted().flatMap { ["--" + $0, save[$0]!] }
+            args += ["--save-paths"] + save.keys.sorted().flatMap { ["--" + $0, save[$0]!] }
+        } else if !play {
+            args.append("--check")
+        } else {
+            args.append("--wait-for-memory")
+            if prepare { args.append("--prepare-shaders") }
+            else {
+                if intro { args.append("--intro") }
+                if sharesActivity {
+                    let id = savedDiscordID
+                    args += id.isEmpty ? ["--discord"] : ["--discord-id", id]
+                }
+            }
         }
-        process.arguments = ["-Bu", script.path, "--controller", controller] + args
-        var env = ProcessInfo.processInfo.environment
-        env["SCARLETT_HUD"] = hud
-        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-        process.environment = env
+        process.arguments = ["-Bu", script.path] + args
+        process.environment = environment
         process.standardOutput = pipe
         process.standardError = pipe
         process.currentDirectoryURL = home
@@ -140,26 +229,34 @@ private var sharesActivity: Bool {
             return
         }
         task = process
-        padResult = nil
         busy = true
         playing = play
-        testing = test
-        if !test { ready = false }
-        status = test ? "Checking controller" : play ? "Starting session" : "Checking system"
-        detail = test ? "Opening the controller input test..." : "Allow access to your game drive if macOS asks."
+        ready = false
+        memoryBlocked = false
+        status = play ? "Starting session" : "Checking system"
+        detail = "Allow access to your game drive if macOS asks."
         Task {
             var last = ""
             var errorLine: String?
+            var memoryError: String?
             var originalCounter = false
             do {
                 for try await line in pipe.fileHandleForReading.bytes.lines {
                     last = line
-                    if test && line.hasPrefix("Move a stick") {
-                        detail = line
-                    } else if line.hasPrefix("Logs and profile: ") {
-                        runURL = URL(fileURLWithPath: String(line.dropFirst("Logs and profile: ".count)))
-                        status = walk ? "Timed walk running" : "Game running"
-                        detail = "Open Runs to view this session’s profile and logs."
+                    if line.hasPrefix("Memory check: ") {
+                        memoryError = String(line.dropFirst("Memory check: ".count))
+                    } else if line.hasPrefix("Waiting for memory: "), !stopping {
+                        queued = true
+                        status = "Waiting for memory"
+                        detail = String(line.dropFirst("Waiting for memory: ".count))
+                    } else if line.hasPrefix("Session logs: "), !stopping {
+                        queued = false
+                        runURL = URL(fileURLWithPath: String(line.dropFirst("Session logs: ".count)))
+                        status = prepare ? "Preparing shaders" : "Loading game"
+                        detail = prepare ? "You can stop and resume preparation later." : "Startup can take a few minutes. The screen may go dark while loading."
+                    } else if line == "Game window ready", !stopping {
+                        status = "Game window open"
+                        detail = intro ? "Return presses are scheduled for the first 146 seconds. Movement is yours." : "Click the game window and press Return at the account prompt, even if it looks dark."
                     } else if line.hasPrefix("For the ScarlettMac panel") {
                         originalCounter = true
                     } else if line.hasPrefix("macOS memory") {
@@ -171,24 +268,25 @@ private var sharesActivity: Bool {
             } catch { errorLine = error.localizedDescription }
             process.waitUntilExit()
             let success = process.terminationStatus == 0
-            if !test { ready = success || stopping }
-            if test {
-                padResult = success
-                status = success ? "Controller connected" : process.terminationStatus == 2 ? "No controller detected" : "Controller check failed"
+            memoryBlocked = memoryError != nil || (queued && stopping)
+            ready = (success || stopping) && !memoryBlocked
+            detail = memoryError ?? (queued && stopping ? "Choose Play when ready to try again." : errorLine ?? last)
+            if memoryBlocked {
+                status = stopping ? "Launch cancelled" : play ? "Launch timed out" : "Waiting for memory"
+            } else if prepare {
+                status = stopping ? "Preparation stopped" : success ? "Shader cache prepared" : "Preparation failed"
+                if success { detail = "Ready to play. Some pipelines may still compile in the first scene." }
             } else if play {
                 status = stopping ? "Session stopped" : success ? "Session finished" : "Session ended"
+                if stopping || success { detail = "Play again to use the same local save folder." }
             } else {
                 status = success ? "Ready to play" : "Check setup"
-            }
-            detail = errorLine ?? last
-            if success, !play, let free = last.firstIndex(of: "%"), let available = last.components(separatedBy: " and ").last?.components(separatedBy: " GiB available.").first, Double(available) != nil {
-                detail = "\(last[...free]) memory free    /    \(available) GiB available on the startup disk"
-                if originalCounter {
-                    detail = "Original counter active. Build the ScarlettMac bridge and select it in Setup to use Graph or Compact."
+                if success {
+                    detail = originalCounter ? "Using the standard counter. Install the ScarlettMac bridge for the graph." : "Your progress and in-game settings use a local save folder."
                 }
             }
             busy = false
-            testing = false
+            queued = false
             playing = false
             stopping = false
             task = nil
@@ -199,6 +297,7 @@ private var sharesActivity: Bool {
 struct Setup: View {
     @ObservedObject var app: Launcher
     @State var paths: [String: String]
+    @State private var confirmInstall = false
     @State private var discordEnabled = sharesActivity
     @State private var discordID = savedDiscordID
     @Environment(\.dismiss) var dismiss
@@ -232,17 +331,42 @@ struct Setup: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Setup").font(.title2.bold())
-            Text("Build the runtime first. Changing its source folder resets custom runtime paths to the standard build layout.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Text("Setup").font(.title2.bold())
+                Spacer()
+                if app.installing { ProgressView().controlSize(.small) }
+                if !app.installStatus.isEmpty {
+                    Button("Install log") { NSWorkspace.shared.open(app.installLog) }
+                }
+                Button("Install runtime") { confirmInstall = true }
+                    .disabled(app.installing)
+                    .alert("Install runtime?", isPresented: $confirmInstall) {
+                        Button("Cancel", role: .cancel) {}
+                        Button("Install") {
+                            app.install {
+                                paths = paths.filter { ["game", "profile", "runs", "cache"].contains($0.key) }
+                                paths["source"] = app.defaultRuntime.path
+                            }
+                        }
+                    } message: {
+                        Text("Requires Rosetta 2, Xcode Command Line Tools, Homebrew, 15 GiB free and Game Porting Toolkit 4.0 beta 3 or newer in Downloads. This downloads pinned source, installs build dependencies with Homebrew and Rust, and builds Wine and WinMac 0.1.13 in ~/Developer/WinMac-v0113. Allow about an hour. Keep ScarlettMac open.")
+                    }
+            }
+            if !app.installStatus.isEmpty {
+                Text(app.installStatus).font(.callout).lineLimit(3).textSelection(.enabled)
+            }
+            Group {
+            Text("Install the runtime or choose an existing build. Changing the source resets custom runtime paths.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             row("source", "Runtime source")
             row("game", "Game executable")
             row("bridge", "Metal bridge")
-            row("profile", "Profile (optional)")
+            row("profile", "Import save")
+            Text("Optional. A new game or imported profile gets its own save folder. Return to the same selection to keep your progress.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Divider()
             VStack(alignment: .leading, spacing: 7) {
                 Toggle("Discord Rich Presence", isOn: $discordEnabled)
                     .toggleStyle(.switch).fontWeight(.semibold)
-                Text("Show the game title, artwork and elapsed time on your Discord profile during interactive play.")
+                Text("Share the game title, artwork and elapsed time on your Discord profile.")
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if discordEnabled {
@@ -256,7 +380,7 @@ struct Setup: View {
                 }
             }
             HStack {
-                Button("Setup guide") { NSWorkspace.shared.open([Bundle.main.url(forResource: "DIRECT-METAL", withExtension: "md")!], withApplicationAt: URL(fileURLWithPath: "/System/Applications/TextEdit.app"), configuration: .init()) }
+                Button("Setup guide") { NSWorkspace.shared.open([Bundle.main.url(forResource: "Play", withExtension: "txt")!], withApplicationAt: URL(fileURLWithPath: "/System/Applications/TextEdit.app"), configuration: .init()) }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save and check") {
@@ -268,7 +392,8 @@ struct Setup: View {
                     .disabled((discordEnabled && !validID) || paths["source"] == nil || paths["game"] == nil)
                     .keyboardShortcut(.defaultAction)
             }
-        }.padding(24).frame(width: 540)
+            }.disabled(app.installing)
+        }.padding(24).frame(width: 560).interactiveDismissDisabled(app.installing)
     }
 }
 
@@ -294,15 +419,26 @@ struct Switcher<Value: Equatable>: View {
 
 struct Home: View {
     @ObservedObject var app: Launcher
-    private static let logo = NSImage(contentsOf: Bundle.main.url(forResource: "scarlettmac", withExtension: "png")!)!
+    private static let logo = NSImage(contentsOf: Bundle.main.url(forResource: "scarlettmac", withExtension: "png", subdirectory: "assets/brand")!)!
     private let profiles = [("Auto", "auto"), ("Xbox", "xbox"), ("PS5", "ps5"),
                             ("PS4", "ps4"), ("PS3", "ps3"), ("Keys", "keyboard")]
 
+    private var actionTitle: String {
+        if app.stopping { return "Stopping" }
+        if app.queued { return "Cancel launch" }
+        if app.playing { return "Stop session" }
+        if app.busy { return "Checking" }
+        if app.paths.isEmpty { return "Set up" }
+        if app.memoryBlocked { return "Play when ready" }
+        return app.ready ? "Play game" : "Check setup"
+    }
+
     private var hint: String {
-        if app.walk { return "Gamepads paused for the 4 min 47 sec walk. Use a Prologue profile." }
-        if app.controller == "ps3" { return "PS3 USB is experimental. Test or Play enables SDL in this prefix if unset." }
-        if app.controller.hasPrefix("ps") { return "Test or Play enables SDL in this Wine prefix if unset. Use Bluetooth or USB." }
-        return app.controller == "keyboard" ? "Keyboard controls only. No time limit." : "Connect your controller, then select Test. Keyboard controls stay available."
+        if app.queued { return "Waiting up to three minutes for memory. Cancel at any time." }
+        if app.memoryBlocked { return "Close unused apps or let ScarlettMac wait up to three minutes." }
+        if app.controller == "ps3" { return "PS3 USB support is experimental. Play enables SDL in this prefix if unset." }
+        if app.controller.hasPrefix("ps") { return "Connect by Bluetooth or USB. Play enables SDL in this prefix if unset." }
+        return app.intro ? "Sends Return through second 146. Leave off to choose an account manually." : "WASD to move, IJKL to look, Return to confirm, Escape to pause."
     }
 
     var body: some View {
@@ -313,70 +449,76 @@ struct Home: View {
                     .clipShape(RoundedRectangle(cornerRadius: 16)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("ScarlettMac").font(.system(size: 32, weight: .heavy)).tracking(-1.2)
-                    Text("DIRECT METAL  /  SERIES S  /  720P")
+                    Text("DIRECT METAL  /  SERIES S")
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .tracking(0.65).foregroundStyle(peach)
                 }
                 Spacer()
             }
             HStack(spacing: 8) {
-                Circle().fill(app.busy ? pink : (app.padResult ?? app.ready) ? Color(red: 0.40, green: 0.94, blue: 0.75) : peach).frame(width: 8, height: 8)
+                Circle().fill(app.busy ? pink : app.ready ? Color(red: 0.40, green: 0.94, blue: 0.75) : peach).frame(width: 8, height: 8)
                 Text(app.status).font(.system(size: 15, weight: .semibold))
                 Spacer()
-                Button { app.start() } label: { Label("Check", systemImage: "arrow.clockwise") }
-                    .disabled(app.busy).keyboardShortcut("r")
+                if !app.busy && !app.paths.isEmpty {
+                    Button { app.start(true, prepare: true) } label: {
+                        Label("Prepare shaders", systemImage: "square.stack.3d.up")
+                    }.foregroundStyle(peach).disabled(!app.ready)
+                        .help("Warm the cache from shaders.rpf before the first game launch.")
+                }
             }.padding(.top, 26)
             Text(app.detail).font(.system(size: 12)).foregroundStyle(muted)
                 .frame(maxWidth: .infinity, alignment: .leading).lineLimit(2).truncationMode(.middle)
                 .frame(height: 36, alignment: .topLeading).padding(.top, 5).help(app.detail).textSelection(.enabled)
             Divider()
-            HStack {
-                Label("Session", systemImage: "play.rectangle")
-                Spacer()
-                Switcher(value: $app.walk, choices: [("Interactive", false), ("Timed walk", true)]).disabled(app.busy)
-            }.padding(.top, 17)
-            HStack {
-                Label("Performance overlay", systemImage: "waveform.path.ecg")
-                Spacer()
-                Switcher(value: $app.hud, choices: [("Graph", "graph"), ("Compact", "compact"), ("Off", "off")]).disabled(app.busy)
-            }.padding(.vertical, 14)
-            HStack {
-                Label("Controller", systemImage: "gamecontroller")
-                Spacer()
-                HStack(spacing: 8) {
-                    Switcher(value: $app.controller, choices: profiles, width: 314)
-                    Button { app.start(test: true) } label: {
-                        Text("Test").frame(width: 62, height: 30)
-                            .background(peach.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
-                    }.foregroundStyle(peach).disabled(app.controller == "keyboard" || app.paths.isEmpty)
-                }.font(.system(size: 12, weight: .semibold, design: .monospaced))
-            }.disabled(app.busy || app.walk).opacity(app.walk ? 0.5 : 1).padding(.bottom, 13)
-            Text(hint)
-                .font(.system(size: 12)).foregroundStyle(muted).frame(maxWidth: .infinity, alignment: .leading)
+            VStack(spacing: 12) {
+                HStack {
+                    Label("Display", systemImage: "display")
+                    Spacer()
+                    Switcher(value: $app.resolution, choices: [("720p", "720p"), ("936p", "936p")], width: 140)
+                    Switcher(value: $app.scale, choices: [("Balanced", "balanced"), ("Quality", "quality")], width: 183)
+                }
+                HStack {
+                    Label("Controller", systemImage: "gamecontroller")
+                    Spacer()
+                    Switcher(value: $app.controller, choices: profiles, width: 331)
+                }
+                HStack {
+                    Label("Performance overlay", systemImage: "waveform.path.ecg")
+                    Spacer()
+                    Switcher(value: $app.hud, choices: [("Graph", "graph"), ("Compact", "compact"), ("Off", "off")], width: 331)
+                }
+                Toggle(isOn: $app.intro) {
+                    Label("Auto Return during intro", systemImage: "return")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }.toggleStyle(.switch).controlSize(.small).tint(pink)
+                    .help("Optional timed Return presses during the first 146 seconds.")
+            }.disabled(app.busy).padding(.vertical, 16)
+            Text(hint).font(.system(size: 12)).foregroundStyle(muted)
+                .frame(maxWidth: .infinity, alignment: .leading).lineLimit(2)
             Spacer()
-            HStack(spacing: 19) {
+            HStack(spacing: 21) {
                 Button { app.setup = true } label: { Label("Setup", systemImage: "gearshape") }.keyboardShortcut(",").disabled(app.busy)
-                Button { app.openRuns() } label: { Label("Runs", systemImage: "folder") }.keyboardShortcut("o")
+                Button { app.showSaves() } label: { Label("Saves", systemImage: "folder") }.keyboardShortcut("o").disabled(app.paths.isEmpty)
+                Button { app.openLogs() } label: { Label("Logs", systemImage: "doc.text") }.disabled(app.paths.isEmpty)
                 Spacer()
                 Button {
                     if app.playing { app.stop() }
-                    else if app.paths.isEmpty { app.setup = true }
-                    else if app.ready { app.start(true) }
-                    else { app.start() }
+                    else if app.paths.isEmpty || (!app.ready && !app.memoryBlocked) { app.setup = true }
+                    else { app.start(true) }
                 } label: {
-                    Label(app.playing ? (app.stopping ? "Stopping" : "Stop session") : app.testing ? "Testing" : app.busy ? "Checking" : app.paths.isEmpty ? "Set up" : !app.ready ? "Run checks" : app.walk ? "Start walk" : "Play game",
-                          systemImage: app.playing ? "stop.fill" : app.ready ? "play.fill" : "arrow.right")
+                    Label(actionTitle, systemImage: app.playing ? "stop.fill" : app.ready ? "play.fill" : "arrow.right")
                         .font(.system(size: 15, weight: .bold)).foregroundStyle(navy)
                         .frame(width: 174, height: 44).background(sunset, in: RoundedRectangle(cornerRadius: 8))
                         .contentShape(Rectangle())
-                }.keyboardShortcut(.defaultAction).disabled(app.stopping || (app.busy && !app.playing))
+                }.keyboardShortcut(app.playing ? KeyboardShortcut(".", modifiers: .command) : .defaultAction)
+                    .disabled(app.stopping || (app.busy && !app.playing))
             }
         }
         .buttonStyle(.plain).font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
-        .padding(30).padding(.top, 7).frame(width: 584, height: 468)
+        .padding(30).padding(.top, 7).frame(width: 584, height: 514)
         .background(alignment: .topTrailing) { Horizon().frame(width: 333, height: 149) }
         .background(navy).preferredColorScheme(.dark)
-        .sheet(isPresented: $app.setup) { Setup(app: app, paths: app.paths) }
+        .sheet(isPresented: $app.setup) { Setup(app: app, paths: app.initialPaths) }
     }
 }
 
@@ -395,7 +537,7 @@ struct Home: View {
            let icon = NSImage(contentsOf: url) {
             NSApp.applicationIconImage = icon
         }
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 584, height: 468), styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false)
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 584, height: 514), styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.title = "ScarlettMac"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
@@ -432,9 +574,9 @@ struct Home: View {
         }
     }
     func applicationWillTerminate(_ note: Notification) { launcher.cancelCheck() }
-    func windowShouldClose(_ sender: NSWindow) -> Bool { !launcher.playing }
+    func windowShouldClose(_ sender: NSWindow) -> Bool { !launcher.playing && !launcher.installing }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        launcher.playing ? .terminateCancel : .terminateNow
+        launcher.playing || launcher.installing ? .terminateCancel : .terminateNow
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
