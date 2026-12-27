@@ -4,9 +4,9 @@
 
 ScarlettMac Direct Metal integrates the WinMac Metal renderer with a launcher for Apple Silicon. Run it with your own compatible Xbox Series executable and its original data folder. [December 10 baseline](../docs/measurements/2026-12-10-direct-metal-preview.md) · [Source notices](SOURCE-NOTICES.md#direct-metal-preview)
 
-## Run ScarlettMac 0.2.0
+## Run ScarlettMac
 
-The [ScarlettMac 0.2.0 launcher](../scarlettmac.py) uses WinMac 0.1.13 and the [December 20 Balanced preset](../docs/measurements/2026-12-20-scarlettmac-prologue.md). It runs locally on Apple Silicon and needs a separately built WinMac runtime and your own compatible game files. The repository contains no game files, saves, Wine installation or renderer binary.
+The [ScarlettMac launcher](../scarlettmac.py) uses WinMac 0.1.13 and the [December 20 Balanced preset](../docs/measurements/2026-12-20-scarlettmac-prologue.md). It runs locally on Apple Silicon and needs a separately built WinMac runtime and your own compatible game files. The repository contains no game files, saves, Wine installation or renderer binary.
 
 **Upgrading from 0.1.0?** Keep the old checkout. Build 0.1.13 in a new directory and choose it in Setup. The renderer and bridge must match. Select your executable and starting profile again. This version has its own settings and cache. The older launcher can still read its own settings.
 
@@ -98,7 +98,9 @@ Connect your controller before choosing **Play game**. Select the matching profi
 
 ### First launch
 
-Once ScarlettMac says **Ready to play**, choose **Prepare shaders** before starting GTA VI with an empty cache. This reads your local `shaders.rpf` and can take several minutes. It uses the same disk and memory checks as gameplay. You can stop and rerun it. Look in **Logs** for the translation summary and unsupported shaders. A prepared cache can still need pipeline compilation during play.
+Once ScarlettMac says **Ready to play**, choose **Prepare shaders**. The first pass reads your local `shaders.rpf` and shows elapsed time, container count and percentage as the runtime reports them. A repeat pass reports cache reuse when the runtime skips a prepared pack. Look in **Logs** for the translation summary and unsupported shaders. The updated ScarlettMac bridge shows the current pipeline batch in Graph and Compact mode during play. Its progress can change as a scene adds more work.
+
+Close the game normally so it can save the startup pipeline list. **Stop session** asks the updated bridge to close the window and allows up to ten seconds before forcing a stop. A crash, host safety stop or older bridge may leave recent pipelines unsaved. Rebuild the [ScarlettMac bridge](../scripts/build-hud.sh) when upgrading an existing runtime and select the new folder in Setup.
 
 For hands-on play choose **Play game**. Click the game window and press Return at the account prompt, which can look dark. To confirm the intro prompts automatically with a Prologue profile, turn on **Auto Return during intro** before Play. It sends seven confirmations through second 146. Leave this off when choosing an account manually. It never moves the character.
 
@@ -120,9 +122,11 @@ If memory is low, **Play when ready** checks again every three seconds for up to
 | `python3 scarlettmac.py --controller xbox` | Combine the keyboard and gamepads with Xbox prompts. |
 | `python3 scarlettmac.py --discord` | Share this interactive session with the ScarlettMac card and GTA VI logo. |
 | `python3 scarlettmac.py --discord-id APP_ID` | Share using a different Discord application's public numeric ID. |
-| `python3 scarlettmac.py --resolution 936p` | Choose 1664 × 936 output. The default is 720p. |
+| `python3 scarlettmac.py --resolution 936p` | Choose 1664 × 936 output. |
+| `python3 scarlettmac.py --resolution 1080p --render-scale quality` | Request 1920 × 1080 output with temporal upscaling. |
+| `python3 scarlettmac.py --compat-queue` | Try the Metal 3 command queue for multi-second Metal 4 stalls. This may reduce FPS. |
 | `python3 scarlettmac.py --frame-hz 40` | Set the renderer clock to 30, 40 or 60 Hz. This does not guarantee the same FPS. |
-| `python3 scarlettmac.py --render-scale quality` | Choose quality instead of the default balanced render scale. |
+| `python3 scarlettmac.py --render-scale quality` | Use Quality with 936p output unless you specify a resolution. |
 | `python3 scarlettmac.py --upscaler spatial` | Switch from temporal to spatial MetalFX. |
 | `python3 scarlettmac.py --lighter-textures` | Skip one fine mip level. The current default already skips two, so this can use more memory. |
 | `python3 scarlettmac.py --native-sampling` | Test native sampling. The first use rebuilds the shader cache. |
@@ -130,11 +134,15 @@ If memory is low, **Play when ready** checks again every three seconds for up to
 | `python3 scarlettmac.py --warning-grace 10` | Set the warning recovery time in seconds from 0 to 30. The default is 10. |
 | `python3 scarlettmac.py --help` | Show options for output, timing, profiles, caches and runtime locations. |
 
-The [panel](../README.md#live-performance-panel) updates five times a second when frames arrive. It samples up to half a second for the live FPS and uses individual frame intervals from the last eight seconds for P95 and MAX. The line caps at 60 FPS and the bars at 100 ms. Numeric readouts continue beyond the graph scales. Gaps in the line indicate missing samples. MTL reports the device’s allocated size in GiB.
+The [panel](../README.md#live-performance-panel) refreshes up to five times per second while frames arrive. The live rate uses up to half a second of samples. Each 200 ms interval on the graph shows the rate of completed frames and the longest frame time. Empty intervals leave gaps. The rate scale starts at 60 FPS and expands as needed. Bars stop at 100 ms, with a bright tip for frames at or above that limit. The numeric peak remains uncapped.
+
+P95, P99, MAX and the two counts in the footer use individual frame intervals from the last eight seconds. The percentage is the share of frames within the 30 FPS budget, calculated at 1/30 second. The last count includes every frame taking at least 100 ms. MTL measures the Metal device's allocated memory in GiB. Metal and process memory can overlap on Apple silicon.
 
 ScarlettMac clears inherited WINMAC_ overrides for this preset. Use the launcher options above to change settings. The Series S preset uses Balanced temporal MetalFX with 720p output, a 60 Hz clock and frame generation off. It omits two fine texture levels where supported, stores shader containers on disk and retains up to 128 MiB of mip data. The governor starts evicting unused resources at 5.625 GiB, one sixteenth below its 6 GiB budget. Total process memory can exceed that budget.
 
-The default cache is `~/Library/Caches/ScarlettMac/direct-metal-v0113`. Use `--cache` with an existing directory to choose another volume. Keep cache and session folders outside the game and runtime source folders. Session logs default to `~/ScarlettMac Direct Metal Runs`. Logs can include private paths.
+Quality requests full draw distance, modest sharpening and a brighter minimum for estimated lighting. It enables the scenery synchronization fix on M3 and M4. With at least 32 GiB of unified memory, it keeps full texture resolution and up to 512 MiB of mip data. Smaller Macs omit one texture level. The Metal budget is 16 GiB on Macs with 48 GiB or more, 12 GiB at 32 GiB, 8 GiB at 24 GiB and 6 GiB below that. Safety stops still apply. The selected resolution is the MetalFX output. The game renders at a lower internal resolution.
+
+New installations store shaders in `~/Library/Application Support/ScarlettMac/Shader Cache/direct-metal-v0113`. Existing cache selections take priority. If only the earlier default under `~/Library/Caches/ScarlettMac/direct-metal-v0113` exists, ScarlettMac reuses it. Choose **Setup > Shader cache** or pass `--cache` with an existing directory to choose another volume. Changing folders leaves the earlier files in place. Keep cache and session folders outside the game and runtime source folders. Session logs default to `~/ScarlettMac Direct Metal Runs`. Logs can include private paths.
 
 Saves live under `~/Library/Application Support/ScarlettMac/Saves`. **Saves** in the app or `python3 scarlettmac.py --show-saves` points to the current folder. The game controls when it saves. Changing the executable or import path selects a different folder. Return to the original paths to select the earlier saves.
 

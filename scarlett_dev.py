@@ -72,17 +72,36 @@ class Session:
 def replay_summary(run, start_seconds):
     cutoff = (run / "memory.tsv").stat().st_birthtime + start_seconds
     samples = []
+    pacing = {}
+    signed_in = moving = False
     with (run / "game.log").open(errors="replace") as log:
         for line in log:
+            if "XUserAddAsync: the offline local user" in line:
+                signed_in = True
+            if signed_in and re.search(r"input watch: keys \[(?:41|44|4a|4c|53|57)\]", line, re.I):
+                moving = True
+            if not moving:
+                continue
+            if "metal cpu breakdown " in line:
+                fields = dict(re.findall(r"\b(frame|p99_ms|over_100ms)=([\d.]+)", line))
+                if len(fields) == 3:
+                    pacing[int(fields["frame"])] = (float(fields["p99_ms"]), int(fields["over_100ms"]))
             if "metal frame summary " not in line:
                 continue
             stamp = datetime.fromisoformat(line.split()[0].replace("Z", "+00:00")).timestamp()
             if stamp >= cutoff:
-                fields = dict(re.findall(r"\b(frame|worst_ms|skipped|gpu_errors)=(\d+)", line))
+                fields = dict(re.findall(r"\b(frame|worst_ms|skipped|gpu_errors|physical|gpu_ms)=([\d.]+)", line))
+                if len(fields) < 6:
+                    return "Incomplete renderer counters. Replay unverified."
                 samples.append((stamp, int(fields["frame"]), int(fields["worst_ms"]),
-                                int(fields["skipped"]), int(fields["gpu_errors"])))
-    if len(samples) < 2:
-        return "No complete replay windows recorded."
+                                int(fields["skipped"]), int(fields["gpu_errors"]),
+                                int(fields["physical"]), float(fields["gpu_ms"])))
+    if not moving:
+        return "No movement input recorded after sign-in. Replay unverified."
+    if len(samples) < 3:
+        return "No complete replay recorded after movement input."
+    if any(s[5] < 16 or s[6] < 4 for s in samples):
+        return "Low render activity during replay. Check for loading, a menu or a blank screen."
     rates = []
     for prev, cur in zip(samples, samples[1:]):
         if cur[0] <= prev[0] or cur[1] < prev[1]:
@@ -90,7 +109,13 @@ def replay_summary(run, start_seconds):
         rates.append((cur[1] - prev[1]) / (cur[0] - prev[0]))
     duration = samples[-1][0] - samples[0][0]
     mean = (samples[-1][1] - samples[0][1]) / duration
-    return (f"Timed replay from {start_seconds}s ({duration:.1f}s measured) | {mean:.2f} FPS average | "
-            f"{min(rates):.2f} FPS lowest window | {sum(f >= 30 for f in rates)}/{len(rates)} windows at 30+ FPS | "
-            f"{max(s[2] for s in samples[1:])} ms worst frame | {sum(s[3] for s in samples[1:])} pipeline skips | "
-            f"{max(s[4] for s in samples[1:])} GPU errors")
+    intervals = samples[1:]
+    detail = ""
+    if all(s[1] in pacing for s in intervals):
+        detail = (f" | {max(pacing[s[1]][0] for s in intervals):.1f} ms highest window P99"
+                  f" | {sum(pacing[s[1]][1] for s in intervals)} frames at least 100 ms")
+    return (f"Renderer only ({duration:.1f}s measured, verify the scene and movement visually) | "
+            f"{mean:.2f} FPS average | {min(rates):.2f} FPS lowest window | "
+            f"{sum(f >= 30 for f in rates)}/{len(rates)} windows at 30+ FPS | "
+            f"{max(s[2] for s in intervals)} ms worst frame{detail} | "
+            f"{sum(s[3] for s in intervals)} pipeline skips | {max(s[4] for s in samples)} GPU errors")

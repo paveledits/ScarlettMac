@@ -1,4 +1,4 @@
-from io import StringIO
+from io import BytesIO, StringIO
 import json
 import os
 from pathlib import Path
@@ -11,6 +11,23 @@ import scarlettmac as launcher
 
 
 class ScarlettMacTests(unittest.TestCase):
+    def test_slow_runtime_check_retries_and_still_detects_a_game(self):
+        delay = launcher.subprocess.TimeoutExpired("ps", 3)
+        with patch.object(launcher.subprocess, "check_output", side_effect=[delay, "/tmp/winmac.exe\n"]) as ps:
+            with self.assertRaisesRegex(ValueError, "runtime is running"):
+                launcher.check_runtime()
+        self.assertEqual([call.kwargs["timeout"] for call in ps.call_args_list], [3, 12])
+
+    def test_slow_runtime_check_can_recover(self):
+        delay = launcher.subprocess.TimeoutExpired("ps", 3)
+        with patch.object(launcher.subprocess, "check_output", side_effect=[delay, "/bin/zsh\n"]):
+            launcher.check_runtime()
+
+    def test_slow_runtime_check_stops_if_unavailable(self):
+        with patch.object(launcher.subprocess, "check_output", side_effect=launcher.subprocess.TimeoutExpired("ps", 3)):
+            with self.assertRaisesRegex(ValueError, "list of running games"):
+                launcher.check_runtime()
+
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -39,6 +56,40 @@ class ScarlettMacTests(unittest.TestCase):
         self.assertIsNone(session.seconds)
         self.assertEqual(self.parse("--game", self.root / "other.exe").game, self.root / "other.exe")
 
+    def test_shader_progress_handles_partial_records_and_last_update(self):
+        state = launcher.ShaderProgress()
+        with patch("sys.stdout", new_callable=StringIO) as out:
+            state.poll(BytesIO(b"log\nshaders.rpf: 628 of 26503 cont"))
+            self.assertEqual(out.getvalue(), "")
+            state.poll(BytesIO(b"ainers (2%), 2 s; all files so far: 0 cached, 631 translated, 0 refused\n"))
+            self.assertIn("2% | 628 of 26,503 containers", out.getvalue())
+            state.poll(BytesIO(b"26503 of 26503 containers (100%), 347 s\n"
+                               b"containers   25889 in 347.4 s: 2 already cached, 25679 translated, 208 refused\n"
+                               b"metal_archive compiler=metal4 failures=1"), final=True)
+            self.assertIn("100% | 26,503 of 26,503", out.getvalue())
+            self.assertEqual(state.failures, 1)
+            self.assertEqual(state.summary, "25,679 translated, 2 reused, 208 skipped.")
+
+    def test_warm_cache_has_no_invented_percentage(self):
+        state = launcher.ShaderProgress()
+        with patch("sys.stdout", new_callable=StringIO) as out:
+            state.poll(BytesIO(b"200 of 5 containers (112%)\nShader pack scan skipped (previously processed)."), final=True)
+        self.assertTrue(state.cached)
+        self.assertEqual(out.getvalue(), "Shader cache reused\n")
+
+    def test_preparation_and_play_keep_the_same_cache(self):
+        options = ["--game", self.game, "--source", self.source]
+        with patch.object(Path, "home", return_value=self.root):
+            current, previous = launcher.cache_locations()
+            self.assertEqual(self.parse(*options).cache, current)
+            previous.mkdir(parents=True)
+            self.assertEqual(self.parse(*options).cache, previous)
+            custom = self.root / "Existing shader cache"
+            custom.mkdir()
+            launcher.save_paths(self.parse(*options, "--cache", custom, "--save-paths"))
+            self.assertEqual(self.parse("--prepare-shaders").cache, custom)
+            self.assertEqual(self.parse().cache, custom)
+
     def test_saved_data_only_accepts_paths(self):
         launcher.CONFIG.parent.mkdir()
         for item in ({"walk": True}, {"game": "relative.exe"}, {"seconds": "10"}):
@@ -63,7 +114,6 @@ class ScarlettMacTests(unittest.TestCase):
                 self.parse(*flags, "--discord-id", value)
 
     def test_discord_waits_for_game_window(self):
-        from io import BytesIO
         marker = b"ScarlettMac: Grand Theft Auto VI window ready"
         stream = BytesIO(b"x" * (1024 * 1024 - 10) + marker + b"\n")
         with patch("scarlett_presence.Presence") as cls:
@@ -81,6 +131,42 @@ class ScarlettMacTests(unittest.TestCase):
         self.assertEqual(args.revision, launcher.UPSTREAM)
         self.assertIsNone(args.cache)
         self.assertIsNone(args.frame_hz)
+
+    def test_quality_settings(self):
+        prefix = self.source / "target/wineprefix-play"
+        (prefix / "drive_c").mkdir(parents=True)
+        (prefix / "system.reg").touch()
+        options = ["--source", self.source, "--game", self.game, "--cache", self.root, "--render-scale", "quality"]
+        for flags, output, omit in (([], "1664x936", "0"), (["--resolution", "1080p", "--lighter-textures", "--compat-queue"], "1920x1080", "1")):
+            args = self.parse(*options, *flags)
+            with patch.object(launcher, "require_file"), patch.object(os, "sysconf", side_effect=[48, launcher.GIB]), \
+                    patch.object(launcher.subprocess, "check_output", side_effect=[launcher.WINMAC_REVISION, "", "Apple M3 Max"]):
+                env = launcher.configure(args)
+            self.assertEqual(env["WINMAC_OUTPUT"], output)
+            if "--compat-queue" in flags:
+                self.assertEqual(env["WINMAC_METAL4_CMD"], "0")
+                self.assertEqual(env["WINMAC_MTL4_FX"], "0")
+            self.assertEqual(env["WINMAC_METAL_TEX_MIP_DROP"], omit)
+            self.assertEqual(env["WINMAC_METAL_GOVERNOR_GB"], "16")
+            self.assertEqual(env["WINMAC_METAL_BUDGET_GB"], "16")
+            self.assertEqual(env["WINMAC_KEPT_MIPS_MB"], "512")
+            self.assertEqual(env["WINMAC_DRAIN_BEFORE"], "4fb41636")
+            self.assertEqual(env["WINMAC_DRAW_SCALE"], "1")
+            self.assertEqual(env["WINMAC_METAL_INIT_PROBE_RAYS"], "1")
+            self.assertEqual(env["WINMAC_AMBIENT_FLOOR"], "0.30")
+        with patch.object(launcher.subprocess, "check_output", return_value="Apple M5 Pro"):
+            for ram, budget in [(16, "6"), (24, "8"), (32, "12")]:
+                settings = launcher.quality_settings(ram, "compute")
+                self.assertEqual(settings["WINMAC_METAL_GOVERNOR_GB"], budget)
+                self.assertNotIn("WINMAC_DRAIN_BEFORE", settings)
+                self.assertNotIn("WINMAC_AMBIENT_FLOOR", settings)
+
+    def test_metal_cache_status(self):
+        stream = BytesIO(b"winmac_metal: shader cache path (compiler=metal4, 13 shards read, req_tpg=1)\n"
+                         b"ScarlettMac: Grand Theft Auto VI window ready\n")
+        with patch("sys.stdout", new_callable=StringIO) as out:
+            self.assertTrue(launcher.window_ready(stream))
+        self.assertEqual(out.getvalue(), "Metal cache loaded: 13\n")
 
     def test_preset_and_timed_walk(self):
         target = self.source / "target"

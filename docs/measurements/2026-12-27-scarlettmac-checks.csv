@@ -1,0 +1,234 @@
+platform,build,mode,result,duration_seconds,type
+Mac,WinMac 0.1.13 / base,Direct Metal Balanced 1280×720,Unmatched run · Cell block,300.2,Runtime
+Mac,HybridMac 2026-12-26-6 / hybrid-2026-12-26-6,CrossArchitecture Quality 1920×1080,Early exit · Loading stalled,445.7,Runtime
+Mac,WinMac 0.1.13 / m13-b720-a,Direct Metal Balanced 1280×720,Early exit · Startup,136.2,Runtime
+Mac,WinMac 0.1.13 / m13-b720-b,Direct Metal Balanced 1280×720,No gameplay · Controller prompt,553.0,Runtime
+Mac,WinMac 0.1.14 / m14-pre,Direct Metal Balanced 1280×720,Rendering faults · Missing cell walls,436.7,Runtime
+Mac,WinMac 0.1.14 / m14-q720-b,Direct Metal Quality 1280×720,Early exit · Cell block,503.2,Runtime
+Mac,WinMac 0.1.14 / m14,Direct Metal Balanced 1280×720,Early exit · Loading,253.3,Runtime
+Mac,WinMac 0.1.15 / m15,Direct Metal Balanced 1280×720,Early exit · Startup,218.3,Runtime
+Mac,WinMac 0.1.16 / m16-m3,Direct Metal Balanced 1280×720,No gameplay · Loading,300.0,Runtime
+Mac,WinMac 0.1.17 / m17-b720-a,Direct Metal Balanced 1280×720,Measured · Cell block,428.4,Runtime
+Mac,WinMac 0.1.17 / m17-pre,Direct Metal Balanced 1280×720,Unmatched run · Cell block,283.2,Runtime
+Mac,WinMac 0.1.17 / m17-q720-a,Direct Metal Quality 1280×720,Measured · Cell block to corridor,442.8,Runtime
+Mac,WinMac 0.1.17 / m17-q936-a,Direct Metal Quality 1664×936,Memory guard · Higher resolution,248.5,Runtime
+Mac,WinMac 0.1.17 / m17,Direct Metal Balanced 1280×720,Rendering faults · Cold cache,300.6,Runtime
+Mac,WinMac 0.1.18 / m18-pre,Direct Metal Balanced 1280×720,Intervals only · Cell block,469.9,Runtime
+Mac,WinMac 0.1.18 / m18,Direct Metal Balanced 1280×720,No gameplay · Loading,300.4,Runtime
+Mac,WinMac 0.1.19 / m19-b720-a,Direct Metal Balanced 1280×720,Unmatched run · Diner opening to cell block,477.3,Runtime
+Mac,WinMac 0.1.19 / m19-cross-clean,CrossArchitecture Balanced 1280×720,Unmatched run · Cell walls loaded late,413.1,Runtime
+Mac,WinMac 0.1.19 / m19-cross-warm,CrossArchitecture Balanced 1280×720,Unmatched run · Opening to cell block,413.4,Runtime
+Mac,WinMac 0.1.19 / m19-cross19,CrossArchitecture Balanced 1280×720,Rendering faults · Prison yard,413.1,Runtime
+Mac,WinMac 0.1.19 / m19-pre,Direct Metal Balanced 1280×720,No gameplay · Offline user selection,553.6,Runtime
+Mac,WinMac 0.1.19 / m19,Direct Metal Balanced 1280×720,Early exit · Loader,17.3,Runtime
+Mac,WinMac 0.1.19 / m19cx,Direct Metal Balanced 1280×720,Memory guard · Startup,73.6,Runtime
+Mac,WinMac 0.1.19 / m19w,Direct Metal Balanced 1280×720,Memory guard · Startup,67.2,Runtime
+Mac,WinMac 0.1.19 / m19warm,Direct Metal Balanced 1280×720,Memory guard · Black screen,219.3,Runtime
+Mac,WinMac 0.1.13 / quality,Direct Metal Quality 1664×936,No gameplay · Startup,300.1,Runtime
+Mac,Vodka macOS / main / 1fb9306d / vodka-main,Rosetta,Launcher path failure,1.0,Runtime
+Mac,Vodka macOS / main / 1fb9306d / vodka-main-b,Rosetta,Monitor timeout,314.6,Runtime
+Mac,Vodka macOS / main / 1fb9306d / vodka-main-crossarm,CrossArchitecture + beta 4 / ARM64EC,D3D12 copy and readback passed,,Utility
+Mac,Vodka macOS / main / 1fb9306d / vodka-main-crossx,CrossArchitecture + beta 4,D3D12 copy and readback passed,,Utility
+Mac,Vodka macOS / main / 1fb9306d / vodka-main-kit4,Rosetta + beta 4,Opening cinematic,545.6,Runtime
+Mac,Vodka macOS / main / 1fb9306d / vodka-main-retry,Rosetta,Loading spinner,666.4,Runtime
+Mac,Vodka macOS / main / 1fb9306d / vodka-main-sharp,CrossArchitecture + beta 4 / ARM64EC,D3D12 copy and readback passed,,Utility
+Windows,clancy-larp-v2.0.0-9079b4c-clancy,default,Rosetta exception,12.3,Runtime
+Windows,clancy-larp-v2.0.1-dc7d63e-clancy,default,Rosetta exception,11.1,Runtime
+Windows,clancy-larp-v2.1.0-0f085f8-clancy,default,Rosetta exception,12.9,Runtime
+Windows,clancy-larp-v2.1.0-test.1-28a4e91-clancy,default,Rosetta exception,10.5,Runtime
+Windows,clancy-larp-v2.1.0-test.2-55579f5-clancy,default,Rosetta exception,12.3,Runtime
+Windows,clancy-larp-v2.1.0-test.3-5e186f8-clancy,default,Rosetta exception,13.5,Runtime
+Windows,flint-vi-v0.5.0-4790d77-flint-vi,default,Rosetta exception,12.3,Runtime
+Windows,flint-vi-v0.5.1-a90604f-flint-vi,default,Rosetta exception,14.7,Runtime
+Windows,flint-vi-v0.5.3-4febb6a-flint-vi,default,Rosetta exception,15.9,Runtime
+Windows,flint-vi-v0.5.4-4464ebc-flint-vi,default,Rosetta exception,12.3,Runtime
+Windows,kestrel-next-v0.30.0-a5e5bc2-kestrel-next,default,Rosetta exception,12.3,Runtime
+Windows,kestrel-next-v0.30.1-e495026-kestrel-next,default,Rosetta exception,12.9,Runtime
+Windows,kestrel-next-v0.30.2-a6a4b33-kestrel-next,default,Rosetta exception,12.3,Runtime
+Windows,mandy-v2.1.4-5912254-leonida,default,Exited 1,7.2,Runtime
+Windows,mandy-v2.2.0-a7b8a80-leonida,default,Rosetta exception,12.9,Runtime
+Windows,mandy-v2.2.1-eee33be-leonida,default,Rosetta exception,11.7,Runtime
+Windows,mandy-v2.2.2-b868e89-leonida,default,Rosetta exception,14.1,Runtime
+Windows,mandy-v2.2.2-b868e89-leonida-native,default,Exited 2,6.7,Runtime
+Windows,revive-dev-2026.12.20-0-2b0a56a-b228965-revive,default,Exited 2,7.8,Runtime
+Windows,revive-dev-2026.12.20-0-2b0a56a-b228965-revive-runtime,default,Rosetta exception,12.3,Runtime
+Windows,revive-dev-2026.12.22-125-af7240e-69c9cf3-revive,default,Exited 2,7.8,Runtime
+Windows,revive-dev-2026.12.22-125-af7240e-69c9cf3-revive-runtime,default,Rosetta exception,11.7,Runtime
+Windows,revive-dev-2026.12.22-126-629f4dd-3cf6242-revive,default,Exited 2,6.7,Runtime
+Windows,revive-dev-2026.12.22-126-629f4dd-3cf6242-revive-runtime,default,Rosetta exception,11.7,Runtime
+Windows,tequila-v0.5.1-f9f517e-tequila,default,Rosetta exception,15.3,Runtime
+Windows,tequila-v0.5.2-6cca29f-tequila,default,Rosetta exception,11.1,Runtime
+Windows,tequila-v0.6.0-08cf558-tequila,default,Rosetta exception,12.3,Runtime
+Windows,tequila-v0.7.0-7711f6b-tequila,default,Rosetta exception,14.1,Runtime
+Windows,tequila-v0.7.1-aff51d8-tequila,default,Rosetta exception,14.1,Runtime
+Windows,tequila-v0.7.2-2867cdb-tequila,default,Rosetta exception,14.1,Runtime
+Windows,vodka-continued-native-renderer-test-1-d57ae98-vodka-native,default,Exited 1,12.1,Runtime
+Windows,vodka-continued-native-renderer-test-2-6285dd3-vodka-native,default,Exited 1,12.1,Runtime
+Windows,vodka-continued-native-renderer-test-3-2c89519-vodka-continued,default,Rosetta exception,13.5,Runtime
+Windows,vodka-continued-native-renderer-test-3-2c89519-vodka-native,default,Exited 1,10.9,Runtime
+Windows,vodka-continued-v0.9.2-vram.1.2.0-c2ac8a9-vodka,default,Rosetta exception,14.7,Runtime
+Windows,vodka-continued-v0.9.2-vram.1.2.1-445b611-vodka,default,Rosetta exception,14.7,Runtime
+Windows,vodka-continued-v0.9.2-vram.1.2.2-427fda7-vodka,default,Rosetta exception,13.5,Runtime
+Windows,vodka-continued-v0.9.2-vram.1.2.3-d756f1d-vodka,default,Rosetta exception,14.1,Runtime
+Windows,vodka-continued-vodka-continued-1.0.0-3917cf1-vodka-continued,default,Rosetta exception,14.7,Runtime
+Windows,vodka-continued-vodka-continued-1.0.1-57f75cd-vodka-continued,default,Rosetta exception,14.7,Runtime
+Windows,vodka-continued-vodka-continued-1.0.2-26655c8-vodka-continued,default,Rosetta exception,15.3,Runtime
+Windows,vodka-continued-vodka-continued-1.1.0-beta.1-81917aa-vodka-continued,default,Rosetta exception,13.5,Runtime
+Windows,vodka-continued-vodka-continued-1.1.0-beta.2-7700813-vodka-continued,default,Rosetta exception,14.1,Runtime
+Windows,vodka-continued-vodka-continued-1.1.0-c369c6b-vodka-continued,default,Rosetta exception,14.7,Runtime
+Windows,vodka-continued-vodka-continued-1.1.1-bff9c6d-vodka-continued,default,Rosetta exception,10.5,Runtime
+Windows,vodka-continued-vodka-continued-1.1.1-bff9c6d-vodka-continued,dxroff,Rosetta exception,11.1,Runtime
+Windows,vodka-continued-vodka-continued-1.1.1-bff9c6d-vodka-continued,metal4,Rosetta exception,10.5,Runtime
+Windows,vodka-continued-vodka-continued-1.1.1-bff9c6d-vodka-continued,noavx,Rosetta exception,9.9,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-08af47d-vodka-continued,cross4,D3D12 initialization failed,8.5,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-08af47d-vodka-continued,cross4compat,D3D12 initialization failed,6.1,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-08af47d-vodka-continued,default,Rosetta exception,12.1,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-08af47d-vodka-continued,dxroff,Rosetta exception,10.5,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-08af47d-vodka-continued,fex4,D3D12 initialization failed,7.3,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-08af47d-vodka-continued,gptk4,Rosetta exception,21.5,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-08af47d-vodka-continued,metal4,Rosetta exception,9.9,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-08af47d-vodka-continued,noavx,Rosetta exception,10.5,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-08af47d-vodka-native,cross4,Loader failure,3.6,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-08af47d-vodka-native,default,Exited 1,17.5,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-08af47d-vodka-native,fex4,Loader failure,4.8,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-08af47d-vodka-native,default,Timeout,111.1,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-beta.1-9257d0d-vodka-continued,default,Rosetta exception,13.5,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-beta.2-4dc4886-vodka-continued,default,Rosetta exception,12.9,Runtime
+Windows,vodka-continued-vodka-continued-1.1.2-beta.3-ce71db8-vodka-continued,default,Rosetta exception,12.9,Runtime
+Windows,vodka-v0.9.1-4d03d64-vodka,default,Rosetta exception,13.5,Runtime
+Windows,vodka-v0.9.2-8661734-vodka,default,Rosetta exception,10.5,Runtime
+Windows,vodka-v0.9.2-8661734-vodka,dxroff,Rosetta exception,10.5,Runtime
+Windows,vodka-v0.9.2-8661734-vodka,metal4,Rosetta exception,10.5,Runtime
+Windows,vodka-v0.9.2-8661734-vodka,noavx,Rosetta exception,10.5,Runtime
+Windows,vodka_amd-v0.8.1-amd.2-61b89d0-vodka,default,Rosetta exception,14.1,Runtime
+Windows,vodka_amd-v0.8.1-amd.3-7a39135-vodka,default,Rosetta exception,12.9,Runtime
+Windows,vodka_amd-v0.8.1-amd.4-4baceed-vodka,default,Rosetta exception,13.5,Runtime
+Windows,vodka_amd-v0.8.1-amd.5-ceed5bc-vodka,default,Rosetta exception,13.5,Runtime
+Windows,vodka_amd-v0.9.0-amd.1-812023a-vodka,default,Rosetta exception,12.9,Runtime
+Windows,vodka_amd-v0.9.0-amd.2-5dd80a8-anyx-aot,default,Exited 2,6.6,Runtime
+Windows,vodka_amd-v0.9.0-amd.2-5dd80a8-vodka,default,Rosetta exception,13.5,Runtime
+Windows,vodka_amd-v0.9.0-amd.3-d9c9288-anyx-aot,default,Exited 2,6.6,Runtime
+Windows,vodka_amd-v0.9.0-amd.3-d9c9288-vodka,default,Rosetta exception,13.5,Runtime
+Linux,clancy-larp-v2.0.0-9079b4c,direct,Rosetta selector error,6.5,Runtime
+Linux,clancy-larp-v2.0.0-9079b4c,mesa-direct,Rosetta selector error,6.9,Runtime
+Linux,clancy-larp-v2.0.0-9079b4c,mesa-proton,D3D12 feature level unavailable,14.3,Runtime
+Linux,clancy-larp-v2.0.0-9079b4c,proton,CPU translation assertion,8.1,Runtime
+Linux,clancy-larp-v2.0.1-dc7d63e,direct,Rosetta selector error,6.3,Runtime
+Linux,clancy-larp-v2.0.1-dc7d63e,mesa-direct,Rosetta selector error,7.1,Runtime
+Linux,clancy-larp-v2.0.1-dc7d63e,mesa-proton,D3D12 feature level unavailable,12.8,Runtime
+Linux,clancy-larp-v2.0.1-dc7d63e,proton,D3D12 feature level unavailable,12.0,Runtime
+Linux,clancy-larp-v2.1.0-0f085f8,direct,Rosetta selector error,6.3,Runtime
+Linux,clancy-larp-v2.1.0-0f085f8,mesa-direct,Rosetta selector error,8.7,Runtime
+Linux,clancy-larp-v2.1.0-0f085f8,mesa-proton,D3D12 feature level unavailable,13.7,Runtime
+Linux,clancy-larp-v2.1.0-0f085f8,proton,D3D12 feature level unavailable,12.2,Runtime
+Linux,clancy-larp-v2.1.0-test.1-28a4e91,direct,Rosetta selector error,6.2,Runtime
+Linux,clancy-larp-v2.1.0-test.1-28a4e91,mesa-direct,Rosetta selector error,7.0,Runtime
+Linux,clancy-larp-v2.1.0-test.1-28a4e91,mesa-proton,D3D12 feature level unavailable,12.8,Runtime
+Linux,clancy-larp-v2.1.0-test.1-28a4e91,proton,D3D12 feature level unavailable,12.0,Runtime
+Linux,clancy-larp-v2.1.0-test.2-55579f5,direct,Rosetta selector error,6.3,Runtime
+Linux,clancy-larp-v2.1.0-test.2-55579f5,mesa-direct,Rosetta selector error,6.8,Runtime
+Linux,clancy-larp-v2.1.0-test.2-55579f5,mesa-proton,Rosetta selector error,8.8,Runtime
+Linux,clancy-larp-v2.1.0-test.2-55579f5,proton,CPU translation assertion,9.6,Runtime
+Linux,clancy-larp-v2.1.0-test.3-5e186f8,direct,Rosetta selector error,6.4,Runtime
+Linux,clancy-larp-v2.1.0-test.3-5e186f8,mesa-direct,Rosetta selector error,6.7,Runtime
+Linux,clancy-larp-v2.1.0-test.3-5e186f8,mesa-proton,D3D12 feature level unavailable,12.4,Runtime
+Linux,clancy-larp-v2.1.0-test.3-5e186f8,proton,D3D12 feature level unavailable,12.9,Runtime
+Linux,flint-vi-v0.5.0-4790d77,direct,D3D12 setup failed,5.3,Runtime
+Linux,flint-vi-v0.5.0-4790d77,mesa-direct,Rosetta selector error,5.7,Runtime
+Linux,flint-vi-v0.5.0-4790d77,mesa-proton,D3D12 feature level unavailable,13.3,Runtime
+Linux,flint-vi-v0.5.0-4790d77,proton,D3D12 feature level unavailable,11.7,Runtime
+Linux,flint-vi-v0.5.1-a90604f,direct,D3D12 setup failed,5.4,Runtime
+Linux,flint-vi-v0.5.1-a90604f,mesa-direct,D3D12 setup failed,7.8,Runtime
+Linux,flint-vi-v0.5.1-a90604f,mesa-proton,D3D12 feature level unavailable,35.9,Runtime
+Linux,flint-vi-v0.5.1-a90604f,proton,D3D12 feature level unavailable,10.5,Runtime
+Linux,flint-vi-v0.5.3-4febb6a,direct,D3D12 setup failed,5.3,Runtime
+Linux,flint-vi-v0.5.3-4febb6a,mesa-direct,D3D12 setup failed,7.4,Runtime
+Linux,flint-vi-v0.5.3-4febb6a,mesa-proton,D3D12 feature level unavailable,13.5,Runtime
+Linux,flint-vi-v0.5.3-4febb6a,proton,D3D12 feature level unavailable,11.7,Runtime
+Linux,flint-vi-v0.5.4-4464ebc,direct,Rosetta selector error,5.6,Runtime
+Linux,flint-vi-v0.5.4-4464ebc,mesa-direct,Rosetta selector error,6.6,Runtime
+Linux,flint-vi-v0.5.4-4464ebc,mesa-proton,Rosetta selector error,9.7,Runtime
+Linux,flint-vi-v0.5.4-4464ebc,proton,D3D12 feature level unavailable,10.5,Runtime
+Linux,mandy-v2.2.2-a7bea1a,direct,Rosetta selector error,6.1,Runtime
+Linux,mandy-v2.2.2-a7bea1a,mesa-direct,D3D12 setup failed,8.0,Runtime
+Linux,mandy-v2.2.2-a7bea1a,mesa-proton,D3D12 feature level unavailable,13.8,Runtime
+Linux,mandy-v2.2.2-a7bea1a,proton,D3D12 feature level unavailable,11.4,Runtime
+Linux,nyxia-v0.1.0-alpha.6-769c39a,capability,Vulkan self-test passed,6.6,Utility
+Linux,nyxia-v0.1.0-alpha.6-769c39a,mesa-capability,Vulkan self-test passed,7.1,Utility
+Linux,nyxia-v0.1.0-alpha.7-7099e79,capability,Vulkan self-test passed,8.2,Utility
+Linux,nyxia-v0.1.0-alpha.7-7099e79,mesa-capability,Vulkan self-test passed,7.1,Utility
+Linux,vicelauncher-v2.6.4-3469239,capability,Launcher help,2.3,Utility
+Linux,vicelauncher-v2.6.5-4c33ce2,capability,Launcher help,2.3,Utility
+Linux,vicelauncher-v3.0.0-cc5a624,capability,Launcher help,2.0,Utility
+Linux,vicelauncher-v3.0.1-64cbb37,capability,Launcher help,1.8,Utility
+Linux,vicelauncher-v3.0.2-c6a154d,capability,Launcher help,1.9,Utility
+Linux,vicelauncher-v3.0.3-91357c1,capability,Launcher help,1.8,Utility
+Linux,vicelauncher-v3.0.4-b6f344e,capability,Launcher help,1.8,Utility
+Linux,vilocity-v1.0.8-36dfe3f,direct,Rosetta selector error,5.6,Runtime
+Linux,vilocity-v1.0.8-36dfe3f,mesa-direct,Rosetta selector error,6.1,Runtime
+Linux,vilocity-v1.0.8-36dfe3f,mesa-proton,CPU translation assertion,12.3,Runtime
+Linux,vilocity-v1.0.8-36dfe3f,proton,CPU translation assertion,8.5,Runtime
+Linux,vilocity-v1.0.9-d03fa04,direct,Rosetta selector error,6.2,Runtime
+Linux,vilocity-v1.0.9-d03fa04,mesa-direct,Rosetta selector error,6.4,Runtime
+Linux,vilocity-v1.0.9-d03fa04,mesa-proton,CPU translation assertion,7.8,Runtime
+Linux,vilocity-v1.0.9-d03fa04,proton,Exit 1 / no gameplay,11.8,Runtime
+Linux,vilocity-v1.1.0-58c693d,direct,Rosetta selector error,5.9,Runtime
+Linux,vilocity-v1.1.0-58c693d,mesa-direct,Rosetta selector error,6.2,Runtime
+Linux,vilocity-v1.1.0-58c693d,mesa-proton,Exit 1 / no gameplay,11.3,Runtime
+Linux,vilocity-v1.1.0-58c693d,proton,CPU translation assertion,11.2,Runtime
+Linux,vodka-continued-vodka-continued-1.0.2-928fc0a,direct,D3D12 setup failed,7.0,Runtime
+Linux,vodka-continued-vodka-continued-1.0.2-928fc0a,mesa-direct,D3D12 setup failed,6.0,Runtime
+Linux,vodka-continued-vodka-continued-1.0.2-928fc0a,mesa-proton,D3D12 feature level unavailable,11.7,Runtime
+Linux,vodka-continued-vodka-continued-1.0.2-928fc0a,proton,D3D12 feature level unavailable,20.7,Runtime
+Linux,vodka-continued-vodka-continued-1.0.2-928fc0a,wrapper,D3D12 setup failed,7.2,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-beta.1-bc78745,direct,Rosetta selector error,5.5,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-beta.1-bc78745,mesa-direct,D3D12 setup failed,6.1,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-beta.1-bc78745,mesa-proton,D3D12 feature level unavailable,11.3,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-beta.1-bc78745,proton,Rosetta selector error,8.2,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-beta.1-bc78745,wrapper,D3D12 setup failed,7.2,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-beta.2-d1c3ee5,direct,Rosetta selector error,6.0,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-beta.2-d1c3ee5,mesa-direct,Rosetta selector error,5.8,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-beta.2-d1c3ee5,mesa-proton,D3D12 feature level unavailable,11.2,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-beta.2-d1c3ee5,proton,D3D12 feature level unavailable,11.2,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-beta.2-d1c3ee5,wrapper,Rosetta selector error,6.5,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-d66bde2,direct,Rosetta selector error,5.3,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-d66bde2,mesa-direct,Rosetta selector error,6.0,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-d66bde2,mesa-proton,D3D12 feature level unavailable,12.0,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-d66bde2,proton,D3D12 feature level unavailable,16.5,Runtime
+Linux,vodka-continued-vodka-continued-1.1.0-d66bde2,wrapper,D3D12 setup failed,7.0,Runtime
+Linux,vodka-continued-vodka-continued-1.1.1-8ee99e2,direct,Rosetta selector error,5.4,Runtime
+Linux,vodka-continued-vodka-continued-1.1.1-8ee99e2,mesa-direct,Rosetta selector error,7.2,Runtime
+Linux,vodka-continued-vodka-continued-1.1.1-8ee99e2,mesa-proton,D3D12 feature level unavailable,11.6,Runtime
+Linux,vodka-continued-vodka-continued-1.1.1-8ee99e2,proton,CPU translation assertion,8.3,Runtime
+Linux,vodka-continued-vodka-continued-1.1.1-8ee99e2,wrapper,D3D12 setup failed,6.4,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.1-5248dc1,direct,D3D12 setup failed,5.3,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.1-5248dc1,mesa-direct,D3D12 setup failed,6.0,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.1-5248dc1,mesa-proton,CPU translation assertion,9.7,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.1-5248dc1,proton,D3D12 feature level unavailable,13.1,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.1-5248dc1,wrapper,D3D12 setup failed,8.3,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.2-e0d9225,direct,D3D12 setup failed,5.2,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.2-e0d9225,mesa-direct,D3D12 setup failed,6.3,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.2-e0d9225,mesa-proton,D3D12 feature level unavailable,12.1,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.2-e0d9225,proton,D3D12 feature level unavailable,10.4,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.2-e0d9225,wrapper,D3D12 setup failed,7.1,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.3-0f35e77,direct,D3D12 setup failed,5.1,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.3-0f35e77,mesa-direct,D3D12 setup failed,6.1,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.3-0f35e77,mesa-proton,Rosetta selector error,10.6,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.3-0f35e77,proton,D3D12 feature level unavailable,10.1,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-beta.3-0f35e77,wrapper,D3D12 setup failed,6.1,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-e1e9221,direct,D3D12 setup failed,5.3,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-e1e9221,mesa-direct,D3D12 setup failed,6.0,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-e1e9221,mesa-proton,D3D12 feature level unavailable,11.3,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-e1e9221,proton,D3D12 feature level unavailable,12.9,Runtime
+Linux,vodka-continued-vodka-continued-1.1.2-e1e9221,wrapper,Rosetta selector error,6.9,Runtime
+Linux,vodka-v0.9.1-82422be,direct,D3D12 setup failed,5.0,Runtime
+Linux,vodka-v0.9.1-82422be,mesa-direct,D3D12 setup failed,6.0,Runtime
+Linux,vodka-v0.9.1-82422be,mesa-proton,D3D12 feature level unavailable,11.9,Runtime
+Linux,vodka-v0.9.1-82422be,proton,D3D12 feature level unavailable,10.3,Runtime
+Linux,vodka-v0.9.1-82422be,wrapper,D3D12 setup failed,6.0,Runtime
+Linux,vodka-v0.9.2-5b596f2,direct,D3D12 setup failed,5.1,Runtime
+Linux,vodka-v0.9.2-5b596f2,mesa-direct,D3D12 setup failed,6.0,Runtime
+Linux,vodka-v0.9.2-5b596f2,mesa-proton,CPU translation assertion,9.3,Runtime
+Linux,vodka-v0.9.2-5b596f2,proton,D3D12 feature level unavailable,10.6,Runtime
+Linux,vodka-v0.9.2-5b596f2,wrapper,D3D12 setup failed,6.3,Runtime
+Mac,WinMac 0.1.18 / m18-b720-a,Balanced 720p,Launcher process check timed out,,Runtime

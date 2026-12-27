@@ -20,13 +20,15 @@
 
 <a name="latest-captures"></a><a name="scarlettmac-direct-metal-preview"></a>
 
-![Grand Theft Auto VI Prologue opening with the ScarlettMac graph and title bar](assets/captures/scarlettmac-020-yard.jpg)
+![Prologue corridor on the M3 Max with the ScarlettMac frame-time graph](assets/captures/scarlettmac-027-corridor.jpg)
 
-<p align="center"><sub>Prologue opening on M3 Max, captured from the installed app. The overlay shows a momentary reading.</sub></p>
+<p align="center"><sub>After the December 27 Quality walk on an M3 Max. The HUD shows a momentary reading from a development build.</sub></p>
 
 ScarlettMac launches compatible Xbox Series games on Apple Silicon through Direct Metal. Choose your game, set the display and click **Play game**. The app remembers your settings and reuses a local save folder. You can play without a time limit and hide the overlay entirely.
 
-**37.46 FPS** across three short Prologue walks on an M3 Max, up from 30.18 FPS on the previous configuration. Both used 720p output and disabled frame generation. [See the measured results and limits](#performance).
+**37.71 FPS over 95 seconds of Prologue movement** on an M3 Max with WinMac 0.1.17, 720p Quality and frame generation off. Eighteen of nineteen five-second windows reached 30 FPS. The lowest averaged 26.6 FPS. [See the captures, frame times and test coverage](docs/measurements/2026-12-27-scarlettmac.md).
+
+This was an isolated development run. The downloadable 0.2.0 app and source installer still pin WinMac 0.1.13. The 0.2.1 source update adds shader progress, persistent cache selection and expanded frame-time telemetry.
 
 ## Run ScarlettMac
 
@@ -62,6 +64,7 @@ All ordinary play controls are available in the app. For Terminal, run the comma
 | Confirm intro prompts | Auto Return during intro | `python3 scarlettmac.py --intro` |
 | Wait for memory | Play when ready | `python3 scarlettmac.py --wait-for-memory` |
 | Favor performance | 720p and Balanced | `python3 scarlettmac.py --resolution 720p --render-scale balanced` |
+| Quality at 720p | 720p and Quality | `python3 scarlettmac.py --resolution 720p --render-scale quality --hud graph` |
 | Favor detail | 936p and Quality | `python3 scarlettmac.py --resolution 936p --render-scale quality` |
 | Show live graphs | Graph | `python3 scarlettmac.py --hud graph` |
 | Show just FPS and frame time | Compact | `python3 scarlettmac.py --hud compact` |
@@ -107,7 +110,11 @@ Open Discord desktop and enable **Setup > Discord Rich Presence**. Leave the cus
 
 ## Live performance panel
 
-**Graph** shows eight seconds of FPS and frame times. The orange line tracks frame rate. Tall bars mark longer frames. P95 shows the frame time that 95% of recent frames met or beat. MAX shows the longest frame. The lower row also reports CPU use, RAM and Metal allocations. Choose **Compact** for a single line or **Off** for a clean screen.
+The graph described here ships in the 0.2.1 source build. [Rebuild the bridge](runtime-preview/DIRECT-METAL.md) to use it.
+
+**Graph** shows the last eight seconds. The orange line tracks the base frame rate. Each bar shows the slowest frame in 200 ms, so a brief hitch stays visible. The dotted lines mark 30 FPS and its 33.3 ms frame budget. The footer shows how many frames met that budget and how many took at least 100 ms.
+
+**P95** and **P99** show the frame times that 95% and 99% of recent frames met or beat. **MAX** is the longest frame. The panel also reports CPU use, RAM and Metal allocations. Choose **Compact** for a single line or **Off** for a clean screen.
 
 ## Prologue gameplay
 
@@ -125,12 +132,22 @@ Open Discord desktop and enable **Setup > Discord Rich Presence**. Leave the cus
 
 ## Performance
 
+### December 27 Prologue walks
+
+On the 720p Quality walk, 95% of frames took at most 36.82 ms. The slowest took 54.42 ms. Memory peaked at 14.19 GiB during measurement. A memory warning stopped the run about 45 seconds after the walk, so longer sessions still need verification.
+
+![Average FPS and P95 frame time in five-second windows](docs/measurements/2026-12-27-scarlettmac.svg)
+
+[Compare both walks and review the 233 compatibility checks](docs/measurements/2026-12-27-scarlettmac.md).
+
+### December 20 Prologue walks
+
 The December 20 comparison used a separate scripted route through the Prologue.
 
 | Configuration on M3 Max with 48 GiB | Measured time | Frames | Average FPS |
 | --- | ---: | ---: | ---: |
 | Previous configuration, one walk | 110.49 s | 3,334 | 30.18 |
-| Current configuration, three walks | 328.13 s | 12,292 | **37.46** |
+| December 20 configuration, three walks | 328.13 s | 12,292 | **37.46** |
 
 The three warm-cache walks averaged **37.01**, **37.06** and **38.30 FPS**. Each used the Series S profile and Balanced temporal upscaling from 736 × 416 to 1280 × 720, with frame generation off. The newer runs used the original counter. Camera angles, capture frequency and overlay settings differed between runs.
 

@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="552" viewBox="0 0 1000 552" role="img" aria-labelledby="title detail">
+<title id="title">ScarlettMac Prologue frame delivery</title>
+<desc id="detail">Each point represents five seconds of movement. Quality fell below 30 FPS once. The walks covered different views.</desc>
+<rect width="1000" height="552" rx="18" fill="#101321"/>
+<g font-family="system-ui, sans-serif" fill="#f3f5ff">
+<text x="32" y="43" font-size="24" fill="#f3f5ff" font-weight="700">Prologue  /  95 seconds of movement</text>
+<text x="32" y="69" font-size="15" fill="#b7c0d8" >M3 Max   ·   WinMac 0.1.17   ·   720p output   ·   Frame generation off</text>
+<rect x="690" y="35" rx="2" width="23" height="5" fill="#48e0be"/>
+<text x="722" y="43" font-size="17" fill="#48e0be" >Quality</text>
+<rect x="838" y="35" rx="2" width="23" height="5" fill="#ffad69"/>
+<text x="870" y="43" font-size="17" fill="#ffad69" >Balanced</text>
+<text x="32" y="107" font-size="16" fill="#f3f5ff" font-weight="600">Base FPS   /   higher is better</text>
+<text x="57" y="270.0" font-size="14" fill="#b7c0d8" text-anchor="end">20</text>
+<path d="M73 265.0H883" stroke="#31384e"/>
+<text x="57" y="222.67" font-size="14" fill="#b7c0d8" text-anchor="end">30</text>
+<path d="M73 217.67H883" stroke="#31384e"/>
+<text x="57" y="175.33" font-size="14" fill="#b7c0d8" text-anchor="end">40</text>
+<path d="M73 170.33H883" stroke="#31384e"/>
+<text x="57" y="128.0" font-size="14" fill="#b7c0d8" text-anchor="end">50</text>
+<path d="M73 123.0H883" stroke="#31384e"/>
+<path d="M73 217.67H883" stroke="#c3cee9" stroke-dasharray="4 5"/>
+<text x="894" y="222.67" font-size="14" fill="#e1e9fa" >30 FPS</text>
+<polyline points="94.32,176.01 136.95,159.92 179.58,186.43 222.21,183.59 264.84,160.87 307.47,162.76 350.11,156.13 392.74,173.17 435.37,149.51 478.0,170.33 520.63,211.04 563.26,233.76 605.89,202.52 648.53,181.69 691.16,177.91 733.79,177.91 776.42,180.75 819.05,194.0 861.68,204.41" stroke="#48e0be" stroke-width="2.8" fill="none"/>
+<circle cx="94.32" cy="176.01" r="3.6" fill="#48e0be"/>
+<circle cx="136.95" cy="159.92" r="3.6" fill="#48e0be"/>
+<circle cx="179.58" cy="186.43" r="3.6" fill="#48e0be"/>
+<circle cx="222.21" cy="183.59" r="3.6" fill="#48e0be"/>
+<circle cx="264.84" cy="160.87" r="3.6" fill="#48e0be"/>
+<circle cx="307.47" cy="162.76" r="3.6" fill="#48e0be"/>
+<circle cx="350.11" cy="156.13" r="3.6" fill="#48e0be"/>
+<circle cx="392.74" cy="173.17" r="3.6" fill="#48e0be"/>
+<circle cx="435.37" cy="149.51" r="3.6" fill="#48e0be"/>
+<circle cx="478.0" cy="170.33" r="3.6" fill="#48e0be"/>
+<circle cx="520.63" cy="211.04" r="3.6" fill="#48e0be"/>
+<circle cx="563.26" cy="233.76" r="3.6" fill="#48e0be"/>
+<circle cx="605.89" cy="202.52" r="3.6" fill="#48e0be"/>
+<circle cx="648.53" cy="181.69" r="3.6" fill="#48e0be"/>
+<circle cx="691.16" cy="177.91" r="3.6" fill="#48e0be"/>
+<circle cx="733.79" cy="177.91" r="3.6" fill="#48e0be"/>
+<circle cx="776.42" cy="180.75" r="3.6" fill="#48e0be"/>
+<circle cx="819.05" cy="194.0" r="3.6" fill="#48e0be"/>
+<circle cx="861.68" cy="204.41" r="3.6" fill="#48e0be"/>
+<polyline points="94.32,193.05 136.95,206.31 179.58,199.68 222.21,192.11 264.84,194.0 307.47,176.01 350.11,181.69 392.74,194.95 435.37,221.45 478.0,234.71 520.63,229.97 563.26,230.92 605.89,226.19 648.53,227.13 691.16,226.19 733.79,223.35 776.42,218.61 819.05,207.25 861.68,195.89" stroke="#ffad69" stroke-width="2.8" fill="none"/>
+<circle cx="94.32" cy="193.05" r="3.6" fill="#ffad69"/>
+<circle cx="136.95" cy="206.31" r="3.6" fill="#ffad69"/>
+<circle cx="179.58" cy="199.68" r="3.6" fill="#ffad69"/>
+<circle cx="222.21" cy="192.11" r="3.6" fill="#ffad69"/>
+<circle cx="264.84" cy="194.0" r="3.6" fill="#ffad69"/>
+<circle cx="307.47" cy="176.01" r="3.6" fill="#ffad69"/>
+<circle cx="350.11" cy="181.69" r="3.6" fill="#ffad69"/>
+<circle cx="392.74" cy="194.95" r="3.6" fill="#ffad69"/>
+<circle cx="435.37" cy="221.45" r="3.6" fill="#ffad69"/>
+<circle cx="478.0" cy="234.71" r="3.6" fill="#ffad69"/>
+<circle cx="520.63" cy="229.97" r="3.6" fill="#ffad69"/>
+<circle cx="563.26" cy="230.92" r="3.6" fill="#ffad69"/>
+<circle cx="605.89" cy="226.19" r="3.6" fill="#ffad69"/>
+<circle cx="648.53" cy="227.13" r="3.6" fill="#ffad69"/>
+<circle cx="691.16" cy="226.19" r="3.6" fill="#ffad69"/>
+<circle cx="733.79" cy="223.35" r="3.6" fill="#ffad69"/>
+<circle cx="776.42" cy="218.61" r="3.6" fill="#ffad69"/>
+<circle cx="819.05" cy="207.25" r="3.6" fill="#ffad69"/>
+<circle cx="861.68" cy="195.89" r="3.6" fill="#ffad69"/>
+<text x="32" y="314" font-size="16" fill="#f3f5ff" font-weight="600">P95 frame time in ms   /   lower is better</text>
+<text x="57" y="477.0" font-size="14" fill="#b7c0d8" text-anchor="end">20</text>
+<path d="M73 472.0H883" stroke="#31384e"/>
+<text x="57" y="441.5" font-size="14" fill="#b7c0d8" text-anchor="end">30</text>
+<path d="M73 436.5H883" stroke="#31384e"/>
+<text x="57" y="406.0" font-size="14" fill="#b7c0d8" text-anchor="end">40</text>
+<path d="M73 401.0H883" stroke="#31384e"/>
+<text x="57" y="370.5" font-size="14" fill="#b7c0d8" text-anchor="end">50</text>
+<path d="M73 365.5H883" stroke="#31384e"/>
+<text x="57" y="335.0" font-size="14" fill="#b7c0d8" text-anchor="end">60</text>
+<path d="M73 330.0H883" stroke="#31384e"/>
+<path d="M73 424.67H883" stroke="#c3cee9" stroke-dasharray="4 5"/>
+<text x="894" y="429.67" font-size="14" fill="#e1e9fa" >33.3 ms</text>
+<polyline points="94.32,422.4 136.95,436.32 179.58,406.23 222.21,410.9 264.84,440.58 307.47,437.81 350.11,439.23 392.74,422.31 435.37,446.38 478.0,425.63 520.63,410.76 563.26,379.64 605.89,392.76 648.53,421.48 691.16,426.03 733.79,427.85 776.42,423.21 819.05,412.96 861.68,416.95" stroke="#48e0be" stroke-width="2.8" fill="none"/>
+<circle cx="94.32" cy="422.4" r="3.6" fill="#48e0be"/>
+<circle cx="136.95" cy="436.32" r="3.6" fill="#48e0be"/>
+<circle cx="179.58" cy="406.23" r="3.6" fill="#48e0be"/>
+<circle cx="222.21" cy="410.9" r="3.6" fill="#48e0be"/>
+<circle cx="264.84" cy="440.58" r="3.6" fill="#48e0be"/>
+<circle cx="307.47" cy="437.81" r="3.6" fill="#48e0be"/>
+<circle cx="350.11" cy="439.23" r="3.6" fill="#48e0be"/>
+<circle cx="392.74" cy="422.31" r="3.6" fill="#48e0be"/>
+<circle cx="435.37" cy="446.38" r="3.6" fill="#48e0be"/>
+<circle cx="478.0" cy="425.63" r="3.6" fill="#48e0be"/>
+<circle cx="520.63" cy="410.76" r="3.6" fill="#48e0be"/>
+<circle cx="563.26" cy="379.64" r="3.6" fill="#48e0be"/>
+<circle cx="605.89" cy="392.76" r="3.6" fill="#48e0be"/>
+<circle cx="648.53" cy="421.48" r="3.6" fill="#48e0be"/>
+<circle cx="691.16" cy="426.03" r="3.6" fill="#48e0be"/>
+<circle cx="733.79" cy="427.85" r="3.6" fill="#48e0be"/>
+<circle cx="776.42" cy="423.21" r="3.6" fill="#48e0be"/>
+<circle cx="819.05" cy="412.96" r="3.6" fill="#48e0be"/>
+<circle cx="861.68" cy="416.95" r="3.6" fill="#48e0be"/>
+<polyline points="94.32,419.32 136.95,416.72 179.58,414.17 222.21,421.06 264.84,420.1 307.47,436.02 350.11,429.28 392.74,404.43 435.37,365.86 478.0,380.81 520.63,393.89 563.26,380.65 605.89,398.54 648.53,393.73 691.16,398.49 733.79,406.07 776.42,403.88 819.05,402.62 861.68,427.42" stroke="#ffad69" stroke-width="2.8" fill="none"/>
+<circle cx="94.32" cy="419.32" r="3.6" fill="#ffad69"/>
+<circle cx="136.95" cy="416.72" r="3.6" fill="#ffad69"/>
+<circle cx="179.58" cy="414.17" r="3.6" fill="#ffad69"/>
+<circle cx="222.21" cy="421.06" r="3.6" fill="#ffad69"/>
+<circle cx="264.84" cy="420.1" r="3.6" fill="#ffad69"/>
+<circle cx="307.47" cy="436.02" r="3.6" fill="#ffad69"/>
+<circle cx="350.11" cy="429.28" r="3.6" fill="#ffad69"/>
+<circle cx="392.74" cy="404.43" r="3.6" fill="#ffad69"/>
+<circle cx="435.37" cy="365.86" r="3.6" fill="#ffad69"/>
+<circle cx="478.0" cy="380.81" r="3.6" fill="#ffad69"/>
+<circle cx="520.63" cy="393.89" r="3.6" fill="#ffad69"/>
+<circle cx="563.26" cy="380.65" r="3.6" fill="#ffad69"/>
+<circle cx="605.89" cy="398.54" r="3.6" fill="#ffad69"/>
+<circle cx="648.53" cy="393.73" r="3.6" fill="#ffad69"/>
+<circle cx="691.16" cy="398.49" r="3.6" fill="#ffad69"/>
+<circle cx="733.79" cy="406.07" r="3.6" fill="#ffad69"/>
+<circle cx="776.42" cy="403.88" r="3.6" fill="#ffad69"/>
+<circle cx="819.05" cy="402.62" r="3.6" fill="#ffad69"/>
+<circle cx="861.68" cy="427.42" r="3.6" fill="#ffad69"/>
+<text x="73.0" y="497" font-size="14" fill="#b7c0d8" text-anchor="middle">0 s</text>
+<text x="200.89" y="497" font-size="14" fill="#b7c0d8" text-anchor="middle">15 s</text>
+<text x="328.79" y="497" font-size="14" fill="#b7c0d8" text-anchor="middle">30 s</text>
+<text x="456.68" y="497" font-size="14" fill="#b7c0d8" text-anchor="middle">45 s</text>
+<text x="584.58" y="497" font-size="14" fill="#b7c0d8" text-anchor="middle">60 s</text>
+<text x="712.47" y="497" font-size="14" fill="#b7c0d8" text-anchor="middle">75 s</text>
+<text x="883.0" y="497" font-size="14" fill="#b7c0d8" text-anchor="middle">95 s</text>
+<text x="32" y="532" font-size="14" fill="#b7c0d8" >Dots mark five-second intervals. The walks covered different views, so the gap cannot be attributed to the preset alone.</text>
+</g></svg>

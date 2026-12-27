@@ -62,8 +62,13 @@ private var sharesActivity: Bool {
     @Published var hud = UserDefaults.standard.string(forKey: "hud") ?? "graph" {
         didSet { UserDefaults.standard.set(hud, forKey: "hud") }
     }
-    @Published var resolution = UserDefaults.standard.string(forKey: "resolution") ?? "720p" {
-        didSet { UserDefaults.standard.set(resolution, forKey: "resolution") }
+    @Published private var selectedResolution = UserDefaults.standard.string(forKey: "resolution")
+    var resolution: String {
+        get { selectedResolution ?? (scale == "quality" ? "936p" : "720p") }
+        set {
+            selectedResolution = newValue
+            UserDefaults.standard.set(newValue, forKey: "resolution")
+        }
     }
     @Published var scale = UserDefaults.standard.string(forKey: "renderScale") ?? "balanced" {
         didSet { UserDefaults.standard.set(scale, forKey: "renderScale") }
@@ -73,6 +78,9 @@ private var sharesActivity: Bool {
     }
     @Published var status = "Checking system"
     @Published var detail = ""
+    @Published var shaderStart: Date?
+    @Published var shaderPercent: Int?
+    @Published var cacheFiles: Int?
     @Published var ready = false
     @Published var memoryBlocked = false
     @Published var queued = false
@@ -184,7 +192,8 @@ private var sharesActivity: Bool {
     func stop() {
         guard playing, let task, task.isRunning, !stopping else { return }
         stopping = true
-        status = queued ? "Cancelling launch" : "Stopping session"
+        status = queued ? "Cancelling launch" : shaderStart != nil ? "Stopping preparation" : "Closing game"
+        if !queued && shaderStart == nil { detail = "Waiting for the game to close and save its cache." }
         task.terminate()
     }
 
@@ -201,6 +210,7 @@ private var sharesActivity: Bool {
         let script = Bundle.main.url(forResource: "scarlettmac", withExtension: "py")!
         process.executableURL = URL(fileURLWithPath: python)
         var args = ["--controller", controller, "--resolution", resolution, "--render-scale", scale, "--hud", hud]
+        if UserDefaults.standard.bool(forKey: "compatQueue") { args.append("--compat-queue") }
         if let save {
             args += ["--save-paths"] + save.keys.sorted().flatMap { ["--" + $0, save[$0]!] }
         } else if !play {
@@ -233,13 +243,18 @@ private var sharesActivity: Bool {
         playing = play
         ready = false
         memoryBlocked = false
-        status = play ? "Starting session" : "Checking system"
+        cacheFiles = nil
+        shaderStart = prepare ? Date() : nil
+        shaderPercent = nil
+        status = prepare ? "Checking shader cache" : play ? "Starting session" : "Checking system"
         detail = "Allow access to your game drive if macOS asks."
         Task {
             var last = ""
             var errorLine: String?
             var memoryError: String?
             var originalCounter = false
+            var shaderResult: String?
+            var closeWarning: String?
             do {
                 for try await line in pipe.fileHandleForReading.bytes.lines {
                     last = line
@@ -252,8 +267,24 @@ private var sharesActivity: Bool {
                     } else if line.hasPrefix("Session logs: "), !stopping {
                         queued = false
                         runURL = URL(fileURLWithPath: String(line.dropFirst("Session logs: ".count)))
-                        status = prepare ? "Preparing shaders" : "Loading game"
-                        detail = prepare ? "You can stop and resume preparation later." : "Startup can take a few minutes. The screen may go dark while loading."
+                        status = prepare ? "Checking shader cache" : "Loading game"
+                        detail = prepare ? "Looking for previously prepared shaders." : "Startup can take a few minutes. Check for a macOS drive access prompt."
+                    } else if prepare && line.hasPrefix("Shader progress: "), !stopping {
+                        let progress = line.dropFirst("Shader progress: ".count).components(separatedBy: "% | ")
+                        if progress.count == 2, let percent = Int(progress[0]), (0...100).contains(percent) {
+                            shaderPercent = percent
+                            status = percent == 100 ? "Saving shader cache" : "Preparing shaders"
+                            detail = progress[1]
+                        }
+                    } else if prepare && line == "Shader cache reused", !stopping {
+                        status = "Loading saved shaders"
+                        detail = "This shader pack was already prepared."
+                    } else if prepare && line.hasPrefix("Shader result: ") {
+                        shaderResult = String(line.dropFirst("Shader result: ".count))
+                    } else if line.hasPrefix("Metal cache loaded: "), !stopping {
+                        cacheFiles = Int(line.dropFirst("Metal cache loaded: ".count))
+                    } else if line.hasPrefix("Clean shutdown timed out") {
+                        closeWarning = line
                     } else if line == "Game window ready", !stopping {
                         status = "Game window open"
                         detail = intro ? "Return presses are scheduled for the first 146 seconds. Movement is yours." : "Click the game window and press Return at the account prompt, even if it looks dark."
@@ -274,17 +305,20 @@ private var sharesActivity: Bool {
             if memoryBlocked {
                 status = stopping ? "Launch cancelled" : play ? "Launch timed out" : "Waiting for memory"
             } else if prepare {
-                status = stopping ? "Preparation stopped" : success ? "Shader cache prepared" : "Preparation failed"
-                if success { detail = "Ready to play. Some pipelines may still compile in the first scene." }
+                status = stopping ? "Preparation stopped" : success ? "Shader preparation complete" : "Preparation failed"
+                if stopping { detail = "Choose Prepare shaders to resume using the existing cache." }
+                else if success { detail = shaderResult ?? "Some pipelines may still compile during play." }
             } else if play {
                 status = stopping ? "Session stopped" : success ? "Session finished" : "Session ended"
-                if stopping || success { detail = "Play again to use the same local save folder." }
+                if stopping || success { detail = closeWarning ?? "Play again to use the same local saves and shader cache." }
             } else {
                 status = success ? "Ready to play" : "Check setup"
                 if success {
-                    detail = originalCounter ? "Using the standard counter. Install the ScarlettMac bridge for the graph." : "Your progress and in-game settings use a local save folder."
+                    detail = originalCounter ? "Using the standard counter. Install the ScarlettMac bridge for the graph." : "ScarlettMac keeps your saves and shader cache on this Mac."
                 }
             }
+            shaderStart = nil
+            shaderPercent = nil
             busy = false
             queued = false
             playing = false
@@ -298,6 +332,7 @@ struct Setup: View {
     @ObservedObject var app: Launcher
     @State var paths: [String: String]
     @State private var confirmInstall = false
+    @State private var compatQueue = UserDefaults.standard.bool(forKey: "compatQueue")
     @State private var discordEnabled = sharesActivity
     @State private var discordID = savedDiscordID
     @Environment(\.dismiss) var dismiss
@@ -310,10 +345,10 @@ struct Setup: View {
     func row(_ key: String, _ label: String) -> some View {
         HStack {
             Text(label).frame(width: 122, alignment: .leading)
-            Text(paths[key] ?? "Not selected").truncationMode(.middle).lineLimit(1).help(paths[key] ?? "")
+            Text(paths[key] ?? (key == "cache" ? "Default folder" : "Not selected")).truncationMode(.middle).lineLimit(1).help(paths[key] ?? "")
             Spacer()
-            if (key == "profile" || key == "bridge"), paths[key] != nil {
-                Button("Clear") { paths[key] = nil }
+            if ["profile", "bridge", "cache"].contains(key), paths[key] != nil {
+                Button(key == "cache" ? "Default" : "Clear") { paths[key] = nil }
             }
             Button("Choose…") {
                 let panel = NSOpenPanel()
@@ -360,9 +395,16 @@ struct Setup: View {
             row("source", "Runtime source")
             row("game", "Game executable")
             row("bridge", "Metal bridge")
+            row("cache", "Shader cache")
+            Text("Preparation and play share this folder. Changing it leaves the previous cache in place.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             row("profile", "Import save")
             Text("Optional. A new game or imported profile gets its own save folder. Return to the same selection to keep your progress.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Divider()
+            VStack(alignment: .leading, spacing: 5) {
+                Toggle("Metal compatibility mode", isOn: $compatQueue).toggleStyle(.switch).fontWeight(.semibold)
+                Text("Try the Metal 3 queue if the game freezes for several seconds. FPS may drop.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             VStack(alignment: .leading, spacing: 7) {
                 Toggle("Discord Rich Presence", isOn: $discordEnabled)
                     .toggleStyle(.switch).fontWeight(.semibold)
@@ -384,6 +426,7 @@ struct Setup: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save and check") {
+                    UserDefaults.standard.set(compatQueue, forKey: "compatQueue")
                     UserDefaults.standard.set(discordEnabled, forKey: "discordEnabled")
                     if validID { UserDefaults.standard.set(discordID, forKey: "discordApplicationID") }
                     dismiss()
@@ -426,6 +469,7 @@ struct Home: View {
     private var actionTitle: String {
         if app.stopping { return "Stopping" }
         if app.queued { return "Cancel launch" }
+        if app.shaderStart != nil { return "Stop preparation" }
         if app.playing { return "Stop session" }
         if app.busy { return "Checking" }
         if app.paths.isEmpty { return "Set up" }
@@ -435,6 +479,10 @@ struct Home: View {
 
     private var hint: String {
         if app.queued { return "Waiting up to three minutes for memory. Cancel at any time." }
+        if app.shaderStart != nil { return "Completed shaders are saved automatically. You can stop and resume later." }
+        if app.playing, let count = app.cacheFiles {
+            return count == 0 ? "Building a new Metal cache as you play." : "Loaded \(count) Metal cache \(count == 1 ? "file" : "files"). New pipelines can still compile during play."
+        }
         if app.memoryBlocked { return "Close unused apps or let ScarlettMac wait up to three minutes." }
         if app.controller == "ps3" { return "PS3 USB support is experimental. Play enables SDL in this prefix if unset." }
         if app.controller.hasPrefix("ps") { return "Connect by Bluetooth or USB. Play enables SDL in this prefix if unset." }
@@ -456,9 +504,19 @@ struct Home: View {
                 Spacer()
             }
             HStack(spacing: 8) {
-                Circle().fill(app.busy ? pink : app.ready ? Color(red: 0.40, green: 0.94, blue: 0.75) : peach).frame(width: 8, height: 8)
+                if app.busy && (app.shaderStart != nil || app.queued || app.stopping || app.status == "Loading game") {
+                    ProgressView().controlSize(.small).accessibilityLabel(app.status)
+                } else {
+                    Circle().fill(app.busy ? pink : app.ready ? Color(red: 0.40, green: 0.94, blue: 0.75) : peach).frame(width: 8, height: 8)
+                }
                 Text(app.status).font(.system(size: 15, weight: .semibold))
                 Spacer()
+                if let started = app.shaderStart {
+                    Text(started, style: .timer).monospacedDigit().foregroundStyle(muted).fixedSize()
+                    if let percent = app.shaderPercent {
+                        Text("\(percent)%").font(.system(size: 16, weight: .bold, design: .monospaced)).foregroundStyle(peach)
+                    }
+                }
                 if !app.busy && !app.paths.isEmpty {
                     Button { app.start(true, prepare: true) } label: {
                         Label("Prepare shaders", systemImage: "square.stack.3d.up")
@@ -466,16 +524,33 @@ struct Home: View {
                         .help("Warm the cache from shaders.rpf before the first game launch.")
                 }
             }.padding(.top, 26)
-            Text(app.detail).font(.system(size: 12)).foregroundStyle(muted)
-                .frame(maxWidth: .infinity, alignment: .leading).lineLimit(2).truncationMode(.middle)
-                .frame(height: 36, alignment: .topLeading).padding(.top, 5).help(app.detail).textSelection(.enabled)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(app.detail).font(.system(size: 12)).foregroundStyle(muted)
+                    .frame(maxWidth: .infinity, alignment: .leading).lineLimit(2).truncationMode(.middle)
+                    .help(app.detail).textSelection(.enabled)
+                if app.shaderStart != nil && !app.queued && !app.stopping {
+                    if let percent = app.shaderPercent {
+                        GeometryReader { geo in
+                            Capsule().fill(.white.opacity(0.13)).overlay(alignment: .leading) {
+                                Capsule().fill(sunset).frame(width: geo.size.width * CGFloat(percent) / 100)
+                                    .animation(.easeOut(duration: 0.3), value: percent)
+                            }
+                        }.frame(height: 6).accessibilityElement().accessibilityLabel("Shader preparation")
+                            .accessibilityValue("\(percent) percent")
+                    } else {
+                        ProgressView().progressViewStyle(.linear).tint(peach).frame(height: 6)
+                    }
+                }
+            }.frame(height: 36, alignment: .topLeading).padding(.top, 5)
             Divider()
             VStack(spacing: 12) {
                 HStack {
                     Label("Display", systemImage: "display")
                     Spacer()
-                    Switcher(value: $app.resolution, choices: [("720p", "720p"), ("936p", "936p")], width: 140)
-                    Switcher(value: $app.scale, choices: [("Balanced", "balanced"), ("Quality", "quality")], width: 183)
+                    Switcher(value: $app.resolution, choices: [("720p", "720p"), ("936p", "936p"), ("1080p", "1080p")], width: 173)
+                        .help("MetalFX output size. Larger sizes use more GPU time.")
+                    Switcher(value: $app.scale, choices: [("Balanced", "balanced"), ("Quality", "quality")], width: 150)
+                        .help("Quality increases texture detail, draw distance and internal resolution. Balanced favors frame rate.")
                 }
                 HStack {
                     Label("Controller", systemImage: "gamecontroller")
