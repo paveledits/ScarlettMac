@@ -1,47 +1,79 @@
 > **Bring your own game files.** I don’t condone piracy. ScarlettMac documents progress in the emulation community. Use only your own legally obtained game files. This project provides no game executable, game data, saves, keys or links to download games.
 
-<h1 align="center"><img src="assets/brand/scarlettmac.png" alt="ScarlettMac" width="116"></h1>
-
-<p align="center"><strong>ScarlettMac for Apple Silicon</strong><br>
-<a href="https://github.com/paveledits/ScarlettMac/releases/download/v0.2.0/ScarlettMac-0.2.0-arm64.zip"><strong>Download 0.2.0</strong></a> ·
-<a href="https://github.com/paveledits/ScarlettMac/releases/tag/v0.2.0">Release notes and checksum</a></p>
+<h1 align="center">
+  <img src="assets/brand/scarlettmac.png" width="84" alt=""><br>
+  ScarlettMac 0.3.0
+</h1>
 
 <p align="center">
-  <a href="https://github.com/paveledits/ScarlettMac/releases">Releases</a> ·
-  <a href="#run-scarlettmac">Setup</a> ·
-  <a href="#inside-the-launcher">Launcher</a> ·
-  <a href="#commands">Commands</a> ·
-  <a href="#controllers">Controllers</a> ·
-  <a href="#discord-rich-presence">Rich Presence</a> ·
-  <a href="#live-performance-panel">Graph</a> ·
-  <a href="#prologue-gameplay">Gameplay</a> ·
-  <a href="#performance">Results</a> ·
+  A native Mac launcher for compatible Xbox Series games.<br>
+  Choose a graphics profile, prepare shaders and pick up where you left off.
+</p>
+
+<p align="center">
+  <a href="https://github.com/paveledits/ScarlettMac/releases/download/v0.3.0/ScarlettMac-0.3.0-arm64.zip"><img src="assets/brand/download-mac.svg" width="316" alt="Download ScarlettMac 0.3.0 for Apple Silicon"></a><br>
+  <sub>macOS 15 or later · arm64 · 5.5 MiB ZIP · Separate runtime required</sub>
+</p>
+
+<p align="center">
+  <a href="#run-scarlettmac">Install or upgrade</a> ·
+  <a href="https://github.com/paveledits/ScarlettMac/releases/tag/v0.3.0">Release notes</a> ·
+  <a href="https://github.com/paveledits/ScarlettMac/releases/download/v0.3.0/SHA256SUMS">SHA-256 checksum</a> ·
   <a href="https://discord.gg/EJKCj64geW">Discord</a>
 </p>
 
 <a name="latest-captures"></a><a name="scarlettmac-direct-metal-preview"></a>
 
-![Prologue corridor on the M3 Max with the ScarlettMac frame-time graph](assets/captures/scarlettmac-027-corridor.jpg)
+<p align="center">
+  <a href="assets/captures/scarlettmac-030-home.png"><img src="assets/captures/scarlettmac-030-home.png" width="900" alt="ScarlettMac 0.3.0 Home with the Mac toolbar and Liquid Glass shortcuts for display, input, overlay and shader cache"></a>
+</p>
 
-<p align="center"><sub>After the December 27 Quality walk on an M3 Max. The HUD shows a momentary reading from a development build.</sub></p>
+<p align="center">
+  <a href="#inside-the-launcher">Launcher</a> ·
+  <a href="#commands">Commands</a> ·
+  <a href="#controllers">Controllers</a> ·
+  <a href="#discord-rich-presence">Discord Rich Presence</a> ·
+  <a href="#live-performance-panel">Live graph</a> ·
+  <a href="#prologue-gameplay">Gameplay</a> ·
+  <a href="#performance">Results</a>
+</p>
 
-ScarlettMac launches compatible Xbox Series games on Apple Silicon through Direct Metal. Choose your game, set the display and click **Play game**. The app remembers your settings and reuses a local save folder. You can play without a time limit and hide the overlay entirely.
+## New in 0.3.0
 
-**37.71 FPS over 95 seconds of Prologue movement** on an M3 Max with WinMac 0.1.17, 720p Quality and frame generation off. Eighteen of nineteen five-second windows reached 30 FPS. The lowest averaged 26.6 FPS. [See the captures, frame times and test coverage](docs/measurements/2026-12-27-scarlettmac.md).
+The redesigned launcher puts the settings you use most on **Home**. Click one of the four shortcuts to change your display, select a controller, choose an overlay or manage the shader cache. On macOS 26 and later, **Settings > Liquid Glass** switches between Clear and Regular.
 
-This was an isolated development run. The downloadable 0.2.0 app and source installer still pin WinMac 0.1.13. The 0.3.0 source build adds native Liquid Glass navigation and controls, graphics profiles, shader progress, save backups and session comparison.
+- **Save graphics profiles.** Name a combination of resolution, MetalFX, sharpening and lighting, then switch back to it before the next launch.
+- **See shader progress.** Follow the first preparation pass in Library and see how much disk space your saved Metal cache uses.
+- **Protect your progress.** Back up a save before restoring an earlier one. ScarlettMac verifies the files and keeps a copy of the previous save.
+- **Compare sessions.** Check frame time, GPU time and memory side by side. Reuse a run’s display settings or export chart data without local paths.
 
 ## Run ScarlettMac
 
-**From this checkout** run `./script/build_and_run.sh` to build and open the 0.3.0 launcher. The app is in `.build/ScarlettMac.app`. Build with the macOS 26 SDK or newer to enable Liquid Glass on macOS 26 and later. Earlier systems use standard materials. The launcher respects Reduce Motion and Reduce Transparency. [Build requirements](runtime-preview/DIRECT-METAL.md#build-the-mac-app)
+[Download the ScarlettMac 0.3.0 ZIP](https://github.com/paveledits/ScarlettMac/releases/download/v0.3.0/ScarlettMac-0.3.0-arm64.zip) and unzip it. The ZIP contains the launcher and setup tools. The Direct Metal runtime installs separately.
 
-**Published download** [ScarlettMac 0.2.0 for arm64](https://github.com/paveledits/ScarlettMac/releases/download/v0.2.0/ScarlettMac-0.2.0-arm64.zip) has the earlier interface. Unzip it and move **ScarlettMac.app** to Applications. These builds are ad hoc signed and lack Apple notarization.
+- **First time?** Move **ScarlettMac.app** to Applications, then follow [First setup](#first-setup) to install the runtime and select your game.
+- **Upgrading from 0.2.0?** Save and close your game, quit the old launcher and replace the app. Keep your WinMac 0.1.13 installation and game paths. Run **Settings > Check system** to verify the setup. [Update the graphics bridge](runtime-preview/DIRECT-METAL.md#add-the-scarlettmac-window-and-graph-to-an-existing-build) for the latest in-game panel.
 
-<p align="center"><a href="assets/captures/scarlettmac-030-home.png"><img src="assets/captures/scarlettmac-030-home.png" width="900" alt="ScarlettMac with the macOS toolbar and four Liquid Glass shortcuts over a sunset"></a></p>
+The app is ad hoc signed and has no Apple notarization. macOS may block it on first open. [Apple explains these alerts](https://support.apple.com/en-us/102445).
+
+<details>
+<summary>Verify the download or build from source</summary>
+
+Download [SHA256SUMS](https://github.com/paveledits/ScarlettMac/releases/download/v0.3.0/SHA256SUMS) to the same folder as the ZIP. In Terminal, open that folder and run the following command.
+
+```sh
+shasum -a 256 -c SHA256SUMS
+```
+
+The check should report `ScarlettMac-0.3.0-arm64.zip: OK`. If it fails, discard that copy and download the files again from [the release page](https://github.com/paveledits/ScarlettMac/releases/tag/v0.3.0).
+
+To build the launcher from a checkout, run `./script/build_and_run.sh`. The app opens from `.build/ScarlettMac.app`. Use the macOS 26 SDK or newer for Liquid Glass. Earlier systems use standard materials. [Build requirements](runtime-preview/DIRECT-METAL.md#build-the-mac-app)
+
+</details>
 
 ### Inside the launcher
 
-Use the Mac toolbar or **Command + 1** through **6** to switch pages. On macOS 26 or later, **Settings > Liquid Glass** changes the Home shortcuts immediately. **Clear** lets the artwork show through. **Regular** softens it for easier reading. Increase Contrast selects Regular, and Reduce Transparency makes the shortcuts opaque.
+Use the Mac toolbar or **Command + 1** through **6** to switch pages. The launcher respects Reduce Motion. Increase Contrast uses Regular glass, and Reduce Transparency makes the Home shortcuts opaque.
 
 | Page | Shortcut | What you can do |
 | --- | --- | --- |
@@ -62,7 +94,7 @@ These images show the 0.3.0 interface. Session comparison uses saved December 21
 
 ### First setup
 
-You need an Apple Silicon Mac with macOS 15 or newer, Rosetta 2, Xcode Command Line Tools, Homebrew and arm64 Python 3.9 or later. Leave the [Game Porting Toolkit](https://developer.apple.com/games/game-porting-toolkit/) 4.0 beta 3 or newer disk image in Downloads. Allow 15 GiB for the build plus room for shaders and saves.
+You need an Apple Silicon Mac with macOS 15 or newer, Rosetta 2, Xcode Command Line Tools, Homebrew and arm64 Python 3.9 or later. Leave the [Game Porting Toolkit](https://developer.apple.com/games/game-porting-toolkit/) 4.0 beta 3 or newer disk image in Downloads. Allow 15 GiB for the build plus room for shaders and saves. At launch, macOS must report at least 13.4 GiB available to apps on the startup disk, even if your game is on an external drive.
 
 1. Choose **Library > Setup > Install runtime**. The app downloads and builds the pinned runtime and ScarlettMac graphics bridge. Keep the launcher open and allow about an hour. If you have a matching build, choose its folder under **Runtime source**.
 2. Select your **Game executable** with the original data beside it. **Import save** is optional. Select a profile folder to copy once, then choose **Save and check**.
@@ -98,7 +130,7 @@ All ordinary play controls are available in the app. For Terminal, run the comma
 | Try spatial upscaling | Graphics > MetalFX | `python3 scarlettmac.py --upscaler spatial` |
 | Reduce texture memory | Graphics > Advanced graphics | `python3 scarlettmac.py --render-scale quality --lighter-textures` |
 | Try the compatibility queue | Settings > Metal compatibility mode | `python3 scarlettmac.py --compat-queue` |
-| Show live graphs | Settings > Graph | `python3 scarlettmac.py --hud graph` |
+| Show live graphs | Settings > Performance overlay > Graph | `python3 scarlettmac.py --hud graph` |
 | Show just FPS and frame time | Compact | `python3 scarlettmac.py --hud compact` |
 | Hide the overlay | Off | `python3 scarlettmac.py --hud off` |
 | Find your progress | Library > Open saves | `python3 scarlettmac.py --show-saves` |
@@ -106,7 +138,7 @@ All ordinary play controls are available in the app. For Terminal, run the comma
 
 ## Controllers
 
-Connect your controller before launching. Start with **Auto**. If prompts or mapping seem wrong, choose the matching profile. Select **Keys** to ignore physical controllers.
+Connect your controller before launching. Start with **Auto**. If prompts or mapping seem wrong, choose the matching profile. Select **Keyboard** to ignore physical controllers.
 
 | Selection | Connection | Terminal option |
 | --- | --- | --- |
@@ -142,7 +174,7 @@ Open Discord desktop and enable **Settings > Discord Rich Presence**. Leave the 
 
 ## Live performance panel
 
-The in-game panel uses the ScarlettMac graphics bridge. [Rebuild the bridge](runtime-preview/DIRECT-METAL.md) to use it.
+The runtime installer builds the ScarlettMac graphics bridge. For an existing installation, [rebuild the bridge](runtime-preview/DIRECT-METAL.md#add-the-scarlettmac-window-and-graph-to-an-existing-build) to get the latest panel.
 
 **Graph** shows the last eight seconds. The orange line tracks the base frame rate. Each bar shows the slowest frame in 200 ms, so a brief hitch stays visible. The dotted lines mark 30 FPS and its 33.3 ms frame budget. The footer shows how many frames met that budget and how many took at least 100 ms.
 
@@ -173,6 +205,12 @@ The in-game panel uses the ScarlettMac graphics bridge. [Rebuild the bridge](run
 ## Performance
 
 ### December 27 Prologue walks
+
+ScarlettMac 0.3.0 installs **WinMac 0.1.13**. These measurements came from a separate development build using **WinMac 0.1.17**.
+
+![Prologue corridor on an M3 Max after the December 27 Quality walk](assets/captures/scarlettmac-027-corridor.jpg)
+
+**37.71 FPS over 95 seconds of Prologue movement** on an M3 Max with a warm shader cache, 720p Quality and frame generation off. Eighteen of nineteen five-second windows reached 30 FPS. The lowest averaged 26.6 FPS. The HUD in the capture shows a momentary reading after the walk.
 
 On the 720p Quality walk, 95% of frames took at most 36.82 ms. The slowest took 54.42 ms. Memory peaked at 14.19 GiB during measurement. A memory warning stopped the run about 45 seconds after the walk, so longer sessions still need verification.
 
