@@ -27,6 +27,7 @@ PATHS = ("source", "game", "wineprefix", "bridge", "msc", "wine", "renderer", "l
 GIB = 2 ** 30
 STARTUP_DISK = Path("/System/Volumes/Data")
 MIN_FREE_PERCENT = 58
+MIN_STARTUP_GIB = 13.4
 SANDBOX = (
     '(version 1)(allow default)(deny network-outbound (remote ip))'
     '(deny file-write* (require-all (subpath (param "TITLE_DIR"))'
@@ -70,6 +71,7 @@ def parse_args(legacy=False):
         parser.add_argument("--save-paths", action="store_true",
                             help="Check and replace the saved paths on this Mac without launching.")
         parser.add_argument("--render-scale", choices=("quality", "balanced"), help="Set internal resolution (default balanced).")
+        parser.add_argument("--sharpness", type=float, help="Override MetalFX sharpening from 0 to 1.")
         parser.add_argument("--compat-queue", action="store_true", help="Use the Metal 3 command queue if Metal 4 submissions stall.")
         parser.add_argument("--hud", choices=("graph", "compact", "off", "original"),
                             default=os.getenv("SCARLETT_HUD", "graph"), help="Choose the in-game stats panel.")
@@ -110,6 +112,8 @@ def parse_args(legacy=False):
         extension.add_options(parser, modes, legacy)
     args = parser.parse_args()
     args.current = not legacy
+    if args.current and args.sharpness is not None and not 0 <= args.sharpness <= 1:
+        parser.error("--sharpness must be between 0 and 1.")
     if extension:
         extension.configure(args, parser, INTRO)
     if (args.intro or args.prepare_shaders) and (args.check or args.save_paths or args.session):
@@ -317,6 +321,8 @@ def configure(args):
         env["WINMAC_UPSCALER_MODE"] = args.render_scale or "balanced"
         if args.render_scale == "quality":
             env.update(quality_settings(ram, args.lighting))
+        if getattr(args, "sharpness", None) is not None:
+            env["WINMAC_METALFX_SHARPNESS"] = f"{args.sharpness:g}"
         if args.compat_queue:
             env.update(WINMAC_METAL4_CMD="0", WINMAC_MTL4_FX="0")
         mode = args.hud
@@ -489,8 +495,8 @@ def startup_status(free, pressure, raw, available):
 
 def launch_guard(sample):
     free, pressure, _, _, _, available = sample
-    if available < 13.4:
-        return f"Launch guard: The startup disk needs 13.4 GiB available. It has {available:.2f} GiB."
+    if available < MIN_STARTUP_GIB:
+        return f"Launch guard: The startup disk needs {MIN_STARTUP_GIB:g} GiB available. It has {available:.2f} GiB."
     if pressure != 1:
         return "Memory check: macOS memory pressure must return to normal. Close unused apps."
     if free < MIN_FREE_PERCENT:
@@ -782,9 +788,14 @@ def main(legacy=False):
         sample = capacity.sample()
         print(f"Configured paths passed. Series S; {env['WINMAC_OUTPUT']}; memory warning grace {args.warning_grace}s.")
         print(startup_status(sample[0], sample[1], sample[4], sample[5]))
+        if os.getenv("SCARLETT_LAUNCHER") == "1":
+            print("System snapshot: " + json.dumps(dict(free=sample[0], pressure=sample[1], disk=sample[5],
+                                                        minFree=MIN_FREE_PERCENT, minDisk=MIN_STARTUP_GIB)))
         reason = launch_guard(sample)
         if reason:
             print(reason, file=sys.stderr)
+        elif args.current:
+            check_runtime()
         return int(bool(reason))
     lock_path = Path.home() / "Library/Caches/ScarlettMac/direct-metal.lock"
     lock_path.parent.mkdir(parents=True, exist_ok=True)

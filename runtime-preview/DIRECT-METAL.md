@@ -12,7 +12,7 @@ The [ScarlettMac launcher](../scarlettmac.py) uses WinMac 0.1.13 and the [Decemb
 
 ### Install from the app
 
-Open **Setup > Install runtime** with the prerequisites below. Review the download and installation prompt. Allow about an hour for the first build. Keep the launcher open. **Install log** shows the local output. After installation, select the game executable, optionally import an existing profile and choose **Save and check**.
+Open **Library > Setup > Install runtime** with the prerequisites below. Review the download and installation prompt. Allow about an hour for the first build. Keep the launcher open. **Install log** shows the local output. After installation, select the game executable, optionally import an existing profile and choose **Save and check**.
 
 The app builds the pinned source at `~/Developer/WinMac-v0113`. If you already built that version, choose the source directory in Setup. Leave the bridge field empty to prefer the ScarlettMac overlay. If macOS prompts for access to Downloads or a removable volume, allow access to the files you selected.
 
@@ -44,17 +44,23 @@ Run the bridge build again after a panel update, even if you already have the ea
 
 From this repository run `./script/build_and_run.sh`. The script compiles and opens a locally signed arm64 app at `.build/ScarlettMac.app`. Use `./script/build_and_run.sh --build` to build without opening. Copy the app to Applications to keep it in the Dock. Rebuild and replace your copy after updating the launcher.
 
-The app shares its paths with the command line. It remembers your display, controller, overlay and Auto Return choices when you quit. Use **Stop session** after saving in the game and waiting for writes to finish. **Logs** opens session details and **Saves** opens the active local profile.
+Build with the macOS 26 SDK or newer for native Liquid Glass on macOS 26 and later. **Settings > Liquid Glass** switches the Home shortcuts between Clear and Regular. The toolbar also works with **Command + 1** through **6**. Older systems use standard controls and materials.
+
+The app shares its paths with the command line. It remembers your display, controller, overlay and Auto Return choices when you quit. Use **Stop game** after saving in the game and waiting for writes to finish. **Sessions > Open logs** opens session details and **Library > Open saves** opens the active local profile.
 
 ### Game window icon
 
 The ScarlettMac bridge uses the palm icon in the Dock, window and performance panel. For the matching game, the title reads **Grand Theft Auto VI | ScarlettMac**. The Dock may still show Wine if macOS cannot update the name of the game process.
 
+### Save backups
+
+Close the game, then choose **Library > Backups > Back up now**. Backups are specific to your game and import paths. Use **Show in Finder** to locate the saved files. To go back to an earlier point, choose **Restore** and confirm the date. ScarlettMac verifies the copy and keeps any current progress as a separate backup. The original import stays untouched.
+
 ### Discord Rich Presence
 
 1. Open Discord desktop on your Mac and choose who can see your activity.
-2. In ScarlettMac, turn on **Setup > Discord Rich Presence**. Leave the custom ID blank for the shared ScarlettMac card with the GTA VI logo. Click **Save and check**.
-3. Choose **Play game**. To stop sharing on future launches, turn the switch off and save. In Terminal, `--discord` shares just that session.
+2. In ScarlettMac, turn on **Settings > Discord Rich Presence**. Leave the custom ID blank for the shared ScarlettMac card with the GTA VI logo. It saves automatically.
+3. Choose **Play game**. To stop sharing on future launches, turn the switch off. In Terminal, `--discord` shares just that session.
 
 Sharing starts when the updated bridge identifies the Grand Theft Auto VI window. The launcher sends the title, `PLaying GTA 6 on mac using scarlettmac`, a start time and the shared artwork key through [Discord's local RPC connection](https://docs.discord.com/developers/topics/rpc). Discord hosts the logo. Your local Dock icon stays on your Mac. ScarlettMac sends no screenshots, paths or saves. It asks Discord to clear the activity when play ends. [Discord controls the profile display](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence). Setup and shader preparation never share activity. If Discord is closed, you can keep playing.
 
@@ -90,7 +96,7 @@ The default paths use `target/scarlettmac-metal` if built, otherwise `target/met
 
 ### Controller setup
 
-Connect your controller before choosing **Play game**. Select the matching profile or leave **Auto** selected. Switch to **Keys** to ignore physical controllers. The [controls table](../README.md#controls) lists the keyboard alternatives.
+Connect your controller before choosing **Play game**. Select the matching profile or leave **Auto** selected. Switch to **Keyboard** to ignore physical controllers. The [controls table](../README.md#controls) lists the keyboard alternatives.
 
 **Auto** uses your existing Wine settings. Physical pads and the keyboard feed one player. **Keys** ignores physical controllers. The Xbox and PlayStation profiles also request matching prompts on supported game builds. Connect a compatible controller using the [PlayStation](https://support.apple.com/en-us/111100) or [Xbox](https://support.apple.com/en-us/111101) instructions. PS3 is an experimental SDL2 profile for USB, outside Apple's published list. It depends on the Mac and the SDL driver recognizing your device.
 
@@ -100,9 +106,9 @@ Connect your controller before choosing **Play game**. Select the matching profi
 
 Once ScarlettMac says **Ready to play**, choose **Prepare shaders**. The first pass reads your local `shaders.rpf` and shows elapsed time, container count and percentage as the runtime reports them. A repeat pass reports cache reuse when the runtime skips a prepared pack. Look in **Logs** for the translation summary and unsupported shaders. The updated ScarlettMac bridge shows the current pipeline batch in Graph and Compact mode during play. Its progress can change as a scene adds more work.
 
-Close the game normally so it can save the startup pipeline list. **Stop session** asks the updated bridge to close the window and allows up to ten seconds before forcing a stop. A crash, host safety stop or older bridge may leave recent pipelines unsaved. Rebuild the [ScarlettMac bridge](../scripts/build-hud.sh) when upgrading an existing runtime and select the new folder in Setup.
+Close the game normally so it can save the startup pipeline list. **Stop game** asks the updated bridge to close the window and allows up to ten seconds before forcing a stop. A crash, host safety stop or older bridge may leave recent pipelines unsaved. Rebuild the [ScarlettMac bridge](../scripts/build-hud.sh) when upgrading an existing runtime and select the new folder in Setup.
 
-For hands-on play choose **Play game**. Click the game window and press Return at the account prompt, which can look dark. To confirm the intro prompts automatically with a Prologue profile, turn on **Auto Return during intro** before Play. It sends seven confirmations through second 146. Leave this off when choosing an account manually. It never moves the character.
+For hands-on play choose **Play game**. Click the game window and press Return at the account prompt, which can look dark. To confirm the intro prompts automatically with a Prologue profile, turn on **Controls > Auto Return** before Play. It sends seven confirmations through second 146. Leave this off when choosing an account manually. It never moves the character.
 
 If memory is low, **Play when ready** checks again every three seconds for up to three minutes. **Cancel launch** stops the wait. The launcher leaves other applications open.
 
@@ -128,6 +134,7 @@ If memory is low, **Play when ready** checks again every three seconds for up to
 | `python3 scarlettmac.py --frame-hz 40` | Set the renderer clock to 30, 40 or 60 Hz. This does not guarantee the same FPS. |
 | `python3 scarlettmac.py --render-scale quality` | Use Quality with 936p output unless you specify a resolution. |
 | `python3 scarlettmac.py --upscaler spatial` | Switch from temporal to spatial MetalFX. |
+| `python3 scarlettmac.py --sharpness 0.55` | Set MetalFX sharpening to 55%. Values range from 0 to 1. Omit the option for the preset default. |
 | `python3 scarlettmac.py --lighter-textures` | Skip one fine mip level. The current default already skips two, so this can use more memory. |
 | `python3 scarlettmac.py --native-sampling` | Test native sampling. The first use rebuilds the shader cache. |
 | `python3 scarlettmac.py --lighting compute` | Try experimental compute lighting. |

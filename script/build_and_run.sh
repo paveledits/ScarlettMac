@@ -23,10 +23,10 @@ bundle="$stage/ScarlettMac.app"
 resources="$bundle/Contents/Resources"
 mkdir -p "$bundle/Contents/MacOS" "$resources" "$stage/App.iconset"
 flags=(-sdk "$SDKROOT" -target arm64-apple-macosx15.0 -module-cache-path .build/launcher-cache)
-xcrun swiftc "${flags[@]}" -parse-as-library launcher/ScarlettMac.swift -o "$bundle/Contents/MacOS/ScarlettMac"
+xcrun swiftc "${flags[@]}" -parse-as-library launcher/ScarlettMac.swift launcher/Services/*.swift launcher/Views/*.swift -o "$bundle/Contents/MacOS/ScarlettMac"
 xcrun swiftc "${flags[@]}" launcher/Icon.swift -o "$stage/icon"
 mkdir -p "$resources/scripts" "$resources/assets/brand" "$resources/runtime-preview/hud"
-cp assets/brand/scarlettmac.png "$resources/assets/brand/"
+cp assets/brand/{scarlettmac,bay}.png "$resources/assets/brand/"
 cp scripts/{install-runtime,build-hud}.sh "$resources/scripts/"
 cp runtime-preview/hud/{bridge.patch,ScarlettHUD.h} "$resources/runtime-preview/hud/"
 "$stage/icon" "$stage/App.iconset" "$resources/assets/brand/scarlettmac.png"
@@ -40,8 +40,8 @@ cat > "$bundle/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIconFile</key><string>ScarlettMac.icns</string>
 <key>CFBundleIdentifier</key><string>com.paveledits.ScarlettMac</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>8</string>
-<key>CFBundleShortVersionString</key><string>0.2.1</string>
+<key>CFBundleVersion</key><string>12</string>
+<key>CFBundleShortVersionString</key><string>0.3.0</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSRemovableVolumesUsageDescription</key><string>Read the game and runtime you selected, and save session logs on your drive.</string>

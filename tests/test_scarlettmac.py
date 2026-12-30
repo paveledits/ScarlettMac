@@ -11,6 +11,15 @@ import scarlettmac as launcher
 
 
 class ScarlettMacTests(unittest.TestCase):
+    def test_launch_requirements_match_the_launcher_snapshot(self):
+        def check(free=launcher.MIN_FREE_PERCENT, pressure=1, disk=launcher.MIN_STARTUP_GIB):
+            return launcher.launch_guard((free, pressure, 0, 0, disk, disk))
+        self.assertIsNone(check())
+        self.assertIn("startup disk", check(disk=launcher.MIN_STARTUP_GIB - 0.1))
+        self.assertIn("pressure", check(pressure=2))
+        self.assertIn("pressure", check(pressure=4))
+        self.assertIn(f"{launcher.MIN_FREE_PERCENT}%", check(free=launcher.MIN_FREE_PERCENT - 1))
+
     def test_slow_runtime_check_retries_and_still_detects_a_game(self):
         delay = launcher.subprocess.TimeoutExpired("ps", 3)
         with patch.object(launcher.subprocess, "check_output", side_effect=[delay, "/tmp/winmac.exe\n"]) as ps:
@@ -160,6 +169,26 @@ class ScarlettMacTests(unittest.TestCase):
                 self.assertEqual(settings["WINMAC_METAL_GOVERNOR_GB"], budget)
                 self.assertNotIn("WINMAC_DRAIN_BEFORE", settings)
                 self.assertNotIn("WINMAC_AMBIENT_FLOOR", settings)
+
+    def test_launcher_graphics_controls(self):
+        prefix = self.source / "target/wineprefix-play"
+        (prefix / "drive_c").mkdir(parents=True)
+        (prefix / "system.reg").touch()
+        options = ["--source", self.source, "--game", self.game, "--cache", self.root]
+        for invalid in ("-1", "1.1", "nan", "inf"):
+            with patch("sys.stderr", new_callable=StringIO), self.assertRaises(SystemExit):
+                self.parse(*options, "--sharpness", invalid)
+        args = self.parse(*options, "--render-scale", "quality", "--sharpness", "0.65", "--frame-hz", "40",
+                          "--resolution", "1080p", "--upscaler", "spatial", "--native-sampling", "--warning-grace", "22")
+        with patch.object(launcher, "require_file"), patch.object(os, "sysconf", side_effect=[48, launcher.GIB]), \
+                patch.object(launcher.subprocess, "check_output", side_effect=[launcher.WINMAC_REVISION, "", "Apple M3 Max"]):
+            env = launcher.configure(args)
+        self.assertEqual(env["WINMAC_METALFX_SHARPNESS"], "0.65")
+        self.assertEqual(env["WINMAC_FRAME_HZ"], "40")
+        self.assertEqual(env["WINMAC_FIDELITYFX_METALFX"], "spatial")
+        self.assertEqual(env["WINMAC_OUTPUT"], "1920x1080")
+        self.assertEqual(env["WINMAC_METAL_NATIVE_SAMPLES"], "1")
+        self.assertEqual(args.warning_grace, 22)
 
     def test_metal_cache_status(self):
         stream = BytesIO(b"winmac_metal: shader cache path (compiler=metal4, 13 shards read, req_tpg=1)\n"

@@ -1,35 +1,49 @@
-ScarlettMac 0.2.1  |  Play on Apple Silicon
+ScarlettMac 0.3.0  |  Play on Apple Silicon
 
 Bring your own legally obtained game files. We do not condone piracy. This app includes no games, saves, keys, Wine or Apple software.
 
 Set up once
 
-1. Use an Apple Silicon Mac with macOS 15 or later, Rosetta 2, Xcode Command Line Tools, Homebrew and arm64 Python 3.9 or later. Leave Apple's Game Porting Toolkit 4.0 beta 3 or newer disk image in Downloads. Allow at least 15 GiB free for the build plus room for shaders and saves.
+1. Use an Apple Silicon Mac with macOS 15 or later, Rosetta 2, Xcode Command Line Tools, Homebrew and arm64 Python 3.9 or later. Leave Apple's Game Porting Toolkit 4.0 beta 3 or newer disk image in Downloads. Allow at least 15 GiB for the build plus room for shaders and saves.
    https://developer.apple.com/games/game-porting-toolkit/
 
-2. In Setup, choose Install runtime. It downloads the pinned source and builds the runtime and ScarlettMac bridge locally. Keep the app open and online. Allow about an hour. If you have an existing 0.1.13 build, choose its source folder instead. Keep older builds separate.
+2. In Library, open Setup and choose Install runtime. Allow about an hour for the download and local build. Leave the app open and online. If you have an existing 0.1.13 build, choose its source folder instead. Keep older builds separate.
 
-3. Choose your game executable and keep its data files beside it. Import save is optional. Choose a starting profile directory only if you have one. Click Save and check. If macOS asks, allow access to the game drive.
+3. Choose your game executable with the original data beside it. Import save is optional and copies the selected profile once. Click Save and check. If macOS asks, allow access to the game drive.
 
-4. Choose Prepare shaders. The launcher checks your cache first. A first pass reads shaders.rpf and shows the number processed, percentage and elapsed time. This can take several minutes. A repeat pass can skip a prepared pack. Setup > Shader cache lets you keep the same folder between launches.
+4. In Library, choose Prepare shaders. The first pass reads shaders.rpf and shows progress as batches finish. Keep the same cache folder for future launches. Some pipelines still compile during play. Library shows how much space the saved Metal archives use.
 
 Play
 
-Choose Play game. Click inside the game window. Press Return at the account prompt, even if it looks dark. With a Prologue profile you can turn on Auto Return before playing. This sends seven confirmations through the first 146 seconds. Leave it off to choose an account manually.
+Choose Play game on Home or press Command + Return. Click inside the game window. Press Return at the account prompt, even if it looks dark. With a Prologue profile you can enable Auto Return in Controls to send seven confirmations over the first 146 seconds. Leave it off to choose an account manually.
 
 Move with WASD, turn with IJKL, confirm with Return, go back with Delete and pause with Escape. Connect a controller before launch and choose Auto, Xbox, PS5, PS4 or experimental PS3 USB. Choosing a PlayStation profile can enable SDL input in the dedicated Wine prefix.
 
-Start at 936p Quality for clearer textures and distant scenery. Try 1080p for higher output resolution or 720p Balanced for more speed. MetalFX scales the game to the selected output. If the picture freezes for several seconds, try Metal compatibility mode in Setup. This may cost frame rate.
+Use the toolbar, the View menu or Command + 1 through 6 to switch pages. Game settings save automatically on this Mac and apply to your next launch.
 
-Graph shows frame pacing. Compact shows a smaller counter. Both show a progress bar when the ScarlettMac bridge is building a batch of pipelines during play. Off hides the overlay. Discord sharing is optional in Setup.
+On macOS 26 or later, open Settings > Liquid Glass. Clear reveals more of the artwork through the Home shortcuts. Regular softens the background. The change is immediate. Increase Contrast uses Regular, and Reduce Transparency makes the shortcuts opaque.
+
+Graphics
+
+Start at 720p Balanced for speed or try 936p Quality for clearer textures and distant scenery. Use 1080p if you have enough memory. Temporal MetalFX smooths edges across frames. Try Spatial if moving objects leave trails. The frame clock controls timing. The actual frame rate varies.
+
+Use Save in Graphics profiles to name your configuration. Load another from the menu to compare. Removing a named profile keeps your current settings. Restore defaults resets the graphics controls.
+
+Settings and sessions
+
+Graph shows frame pacing. Compact shows a smaller counter. Both show progress when the ScarlettMac bridge is building a batch of pipelines during play. Off hides the overlay. Discord sharing is optional. If the picture repeatedly freezes, try Metal compatibility mode. This may cost frame rate.
+
+Sessions shows recent frame rate, frame time, GPU time and memory. Choose a previous run to review it or compare two sessions. Click its display settings below the chart to reuse the output size, render preset, MetalFX and frame clock. Menus and loading can affect averages. Choose Export for a summary or chart CSV. Both omit local paths. Time in each series counts back from its last sample. Raw logs may contain private information.
+
+If Play is waiting, open Settings and choose Check system. Play when ready waits up to three minutes for normal memory pressure and enough free memory. Close unused apps or cancel the wait. Ensure the SSD is mounted and the startup disk has enough space.
 
 Progress
 
-Use the in-game save system where available. Wait for writes to finish before stopping. Returning to the same executable and imported profile reuses your local save folder. Saves opens it in Finder. The original import is left alone. Selecting a different game or import can select a different folder.
+Use the in-game save system where available. Wait for writes to finish before choosing Stop game. Returning to the same executable and imported profile reuses your local save folder. Open saves in Library reveals it in Finder. The original import is left alone. Selecting a different game or import can select a different folder.
 
-Close the game normally to save the pipeline list. Stop session asks the updated bridge to close the game and waits up to ten seconds. A crash or forced exit may require rebuilding recent pipelines.
+After closing the game, choose Library > Backups > Back up now. Restore verifies a saved copy and keeps your current progress as a separate backup. Backups stay on this Mac. Choose Show in Finder to copy one to another drive.
 
-If launch stops, check that the SSD is mounted, close unused apps and open Logs. Your logs may contain private paths. Do not post them unedited.
+Close the game normally to save the pipeline list. Stop game asks the updated bridge to close the game and waits up to ten seconds. A crash or forced exit may require rebuilding recent pipelines.
 
 Help and source
 https://github.com/paveledits/ScarlettMac
